@@ -1,0 +1,260 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Conexão Comunitária · Segurança Alimentar em Feira de Santana{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+{% endblock %}
+
+{% block content %}
+  <!-- Hero Acolhedor -->
+  <section class="relative overflow-hidden bg-gradient-to-br from-amber-50 via-stone-50 to-emerald-50/60 border-b border-stone-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+        <div class="lg:col-span-7">
+          <span class="inline-flex items-center gap-2 rounded-full bg-amber-100/90 border border-amber-200 px-3.5 py-1 text-xs font-bold text-amber-900">
+            <span>Rede Solidária de Feira de Santana — BA</span>
+          </span>
+          <h1 class="mt-4 text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-stone-900 leading-tight">
+            Unindo quem alimenta para <span class="text-amber-700">cuidar melhor</span> de toda a cidade.
+          </h1>
+          <p class="mt-4 text-base sm:text-lg text-stone-600 leading-relaxed max-w-2xl">
+            Organizamos os locais, dias e turnos das entidades voluntárias e sociais que levam
+            sopão, mingau, café e refeições em Feira de Santana — evitando que duas equipes
+            atuem no mesmo turno na mesma UPA ou hospital enquanto outras regiões ficam desassistidas.
+          </p>
+
+          <div class="mt-7 flex flex-wrap items-center gap-3">
+            <a href="{% url 'rede:mapa' %}" class="inline-flex items-center gap-2 rounded-2xl bg-amber-600 px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-amber-700 transition">
+              <span>Explorar Mapa de Cobertura</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+            <a href="{% url 'rede:agendas' %}" class="inline-flex items-center gap-2 rounded-2xl bg-white border border-stone-300 px-5 py-3 text-sm font-bold text-stone-800 hover:border-amber-400 hover:text-amber-800 transition">
+              <span>Ver Grade de Turnos</span>
+            </a>
+            <a href="{% url 'rede:agendas' %}?unidades_saude=1" class="inline-flex items-center gap-2 rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm font-semibold text-emerald-900 hover:bg-emerald-100 transition">
+              <span>UPAs &amp; Hospitais Públicos</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Cartões de Impacto e Cobertura -->
+        <div class="lg:col-span-5 grid grid-cols-2 gap-4">
+          <div class="rounded-2xl bg-white p-5 border border-stone-200 shadow-xs">
+            <p class="text-xs font-bold uppercase tracking-wider text-stone-500">Entidades Conectadas</p>
+            <p class="mt-2 text-3xl font-extrabold text-stone-900">{{ total_entidades }}</p>
+            <p class="mt-1 text-xs text-stone-500">Voluntárias e institucionais</p>
+          </div>
+          <div class="rounded-2xl bg-white p-5 border border-emerald-200 shadow-xs">
+            <p class="text-xs font-bold uppercase tracking-wider text-emerald-700">Locais Assistidos</p>
+            <p class="mt-2 text-3xl font-extrabold text-emerald-700">{{ contagem_status.ASSISTIDO }}</p>
+            <p class="mt-1 text-xs text-stone-500">Sem conflito de turno</p>
+          </div>
+          <div class="rounded-2xl bg-rose-50/70 p-5 border border-rose-200 shadow-xs">
+            <p class="text-xs font-bold uppercase tracking-wider text-rose-800">Precisam de Apoio</p>
+            <p class="mt-2 text-3xl font-extrabold text-rose-700">
+              {{ contagem_status.DESASSISTIDO|add:contagem_status.PARCIAL_PRIORITARIO }}
+            </p>
+            <p class="mt-1 text-xs text-rose-800/80">Pontos desassistidos ou parciais</p>
+          </div>
+          <div class="rounded-2xl bg-amber-50/80 p-5 border border-amber-200 shadow-xs">
+            <p class="text-xs font-bold uppercase tracking-wider text-amber-800">Sobreposições</p>
+            <p class="mt-2 text-3xl font-extrabold text-amber-700">{{ contagem_status.SOBREPOSTO }}</p>
+            <p class="mt-1 text-xs text-amber-900/80">+1 entidade no mesmo turno</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Mapa Principal Integrado -->
+  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+      <div>
+        <h2 class="text-2xl font-extrabold text-stone-900">Mapa Vivo da Solidariedade em Feira de Santana</h2>
+        <p class="text-sm text-stone-600 mt-1">
+          Clique em qualquer ponto para ver quais entidades atuam, em qual turno e horário, ou onde ainda falta assistência.
+        </p>
+      </div>
+      <!-- Legenda Visual -->
+      <div class="flex flex-wrap items-center gap-3 text-xs font-semibold">
+        <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-emerald-900">
+          <span class="h-2.5 w-2.5 rounded-full bg-emerald-600"></span> Assistido ({{ contagem_status.ASSISTIDO }})
+        </span>
+        <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-amber-900">
+          <span class="h-2.5 w-2.5 rounded-full bg-amber-600"></span> +1 Entidade no Turno ({{ contagem_status.SOBREPOSTO }})
+        </span>
+        <span class="inline-flex items-center gap-1.5 rounded-full bg-orange-50 border border-orange-200 px-3 py-1 text-orange-900">
+          <span class="h-2.5 w-2.5 rounded-full bg-orange-600"></span> Demanda Parcial ({{ contagem_status.PARCIAL_PRIORITARIO }})
+        </span>
+        <span class="inline-flex items-center gap-1.5 rounded-full bg-rose-50 border border-rose-200 px-3 py-1 text-rose-900">
+          <span class="h-2.5 w-2.5 rounded-full bg-rose-600"></span> Precisa de Assistência ({{ contagem_status.DESASSISTIDO }})
+        </span>
+      </div>
+    </div>
+
+    <div class="rounded-3xl overflow-hidden border border-stone-200 shadow-md bg-white">
+      <div id="mapa-home" class="w-full h-[460px]"></div>
+      <div class="bg-stone-50 px-5 py-3.5 border-t border-stone-200 flex flex-wrap items-center justify-between gap-3 text-xs text-stone-600">
+        <span>Total de <strong>{{ total_acoes }}</strong> ações vigentes distribuindo cerca de <strong>{{ total_porcoes }}</strong> refeições/porções por ciclo.</span>
+        <a href="{% url 'rede:mapa' %}" class="font-bold text-amber-700 hover:text-amber-800">
+          Abrir mapa completo com filtros por turno, bairro e entidade &rarr;
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Seção Dupla: Regiões Desassistidas + Alinhamento de Turnos -->
+  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+
+      <!-- Locais que Precisam de Assistência -->
+      <div class="lg:col-span-7 rounded-3xl bg-white border border-stone-200 p-6 sm:p-8 shadow-xs">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-rose-700">Prioridade Territorial</span>
+            <h2 class="text-xl font-extrabold text-stone-900 mt-0.5">Locais que Precisam de Assistência</h2>
+          </div>
+          <a href="{% url 'rede:mapa' %}?status=DESASSISTIDO" class="text-xs font-bold text-rose-700 hover:underline">
+            Filtrar no mapa &rarr;
+          </a>
+        </div>
+        <p class="text-sm text-stone-600 mt-2">
+          Pontos com concentração identificada de pessoas em insegurança alimentar que estão sem cobertura ou com turnos descobertos.
+        </p>
+
+        <div class="mt-5 space-y-3">
+          {% for loc in locais_prioritarios %}
+            <div class="rounded-2xl border border-stone-200 p-4 hover:border-rose-300 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-bold {{ loc.status_meta.badge_css }}">
+                    {{ loc.status_meta.rotulo }}
+                  </span>
+                  <span class="text-xs font-semibold text-stone-500">{{ loc.get_tipo_display }} · {{ loc.bairro }}</span>
+                </div>
+                <a href="{% url 'rede:detalhe_local' loc.slug %}" class="block mt-1.5 text-base font-bold text-stone-900 hover:text-amber-700">
+                  {{ loc.nome }}
+                </a>
+                <p class="text-xs text-stone-600 mt-0.5">
+                  Concentração: <strong>{{ loc.get_concentracao_estimada_display }}</strong>
+                  {% if loc.turnos_desassistidos %} · Lacuna: <span class="text-rose-800 font-medium">{{ loc.turnos_desassistidos }}</span>{% endif %}
+                </p>
+              </div>
+              <a href="{% url 'rede:detalhe_local' loc.slug %}" class="shrink-0 rounded-xl bg-stone-100 px-3.5 py-2 text-xs font-bold text-stone-800 hover:bg-amber-100 hover:text-amber-900 transition text-center">
+                Ver Turnos Livres
+              </a>
+            </div>
+          {% empty %}
+            <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-5 text-sm text-emerald-900">
+              Todos os locais mapeados contam com atendimento regular no momento!
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Alertas de Sobreposição Solidária -->
+      <div class="lg:col-span-5 rounded-3xl bg-amber-50/60 border border-amber-200 p-6 sm:p-8 shadow-xs">
+        <span class="text-xs font-bold uppercase tracking-wider text-amber-800">Cooperação entre Equipes</span>
+        <h2 class="text-xl font-extrabold text-stone-900 mt-0.5">Atenção aos Turnos Compartilhados</h2>
+        <p class="text-sm text-stone-700 mt-2 leading-relaxed">
+          Em UPAs, hospitais públicos e demais pontos, buscamos ter <strong>uma entidade por turno</strong>.
+          Quando duas iniciativas coincidem no mesmo horário, sinalizamos abaixo para facilitar o diálogo voluntário:
+        </p>
+
+        <div class="mt-5 space-y-3">
+          {% for alerta in alertas_sobreposicao %}
+            <div class="rounded-2xl bg-white border border-amber-300 p-4 shadow-2xs">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold text-amber-800 uppercase">{{ alerta.referencia_temporal }}</span>
+                <span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-900">{{ alerta.turno_display }}</span>
+              </div>
+              <a href="{% url 'rede:detalhe_local' alerta.local.slug %}" class="block mt-1 font-bold text-stone-900 hover:text-amber-700">
+                {{ alerta.local.nome }}
+              </a>
+              <p class="text-xs text-stone-600 mt-1">
+                Entidades no mesmo turno: <strong>{{ alerta.entidades_nomes|join:", " }}</strong>
+              </p>
+            </div>
+          {% empty %}
+            <div class="rounded-2xl bg-white border border-emerald-200 p-4 text-sm text-emerald-900 font-medium">
+              Nenhuma sobreposição ativa no momento — todos os turnos estão bem distribuídos!
+            </div>
+          {% endfor %}
+        </div>
+
+        <div class="mt-6 pt-4 border-t border-amber-200/80">
+          <a href="{% url 'rede:agendas' %}" class="text-xs font-bold text-amber-900 hover:underline">
+            Consultar grade completa da semana &rarr;
+          </a>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Entidades em Destaque -->
+  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div class="flex items-center justify-between gap-4 mb-6">
+      <div>
+        <h2 class="text-2xl font-extrabold text-stone-900">Entidades que Fazem Acontecer</h2>
+        <p class="text-sm text-stone-600 mt-1">Conheça grupos voluntários e instituições atuantes em Feira de Santana.</p>
+      </div>
+      <a href="{% url 'rede:entidades' %}" class="text-sm font-bold text-amber-700 hover:text-amber-800">
+        Ver todas ({{ total_entidades }}) &rarr;
+      </a>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+      {% for ent in entidades_destaque %}
+        <a href="{% url 'rede:detalhe_entidade' ent.slug %}" class="group rounded-2xl bg-white border border-stone-200 p-5 shadow-2xs hover:border-amber-400 hover:shadow-md transition flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold {% if ent.eh_voluntaria %}bg-emerald-50 text-emerald-800 border border-emerald-200{% else %}bg-stone-100 text-stone-700 border border-stone-200{% endif %}">
+                {% if ent.eh_voluntaria %}Voluntária{% else %}Institucional{% endif %}
+              </span>
+              {% if ent.bairro_base %}
+                <span class="text-xs text-stone-500">{{ ent.bairro_base }}</span>
+              {% endif %}
+            </div>
+            <h3 class="mt-3 text-lg font-extrabold text-stone-900 group-hover:text-amber-700 transition">
+              {{ ent.nome }}
+            </h3>
+            <p class="mt-1 text-xs font-semibold text-amber-800">{{ ent.itens_fornecidos }}</p>
+            {% if ent.descricao %}
+              <p class="mt-2 text-sm text-stone-600 line-clamp-2">{{ ent.descricao }}</p>
+            {% endif %}
+          </div>
+          <div class="mt-4 pt-3 border-t border-stone-100 flex items-center justify-between text-xs font-bold text-stone-700">
+            <span>{{ ent.get_natureza_display }}</span>
+            <span class="text-amber-700">Ver agenda &rarr;</span>
+          </div>
+        </a>
+      {% empty %}
+        <p class="text-sm text-stone-500 col-span-3">Nenhuma entidade cadastrada ainda.</p>
+      {% endfor %}
+    </div>
+  </section>
+
+  {{ locais_mapa_json|json_script:"dados-locais-home" }}
+{% endblock %}
+
+{% block extra_js %}
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="{% static 'js/mapa_publico.js' %}"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      var dadosEl = document.getElementById("dados-locais-home");
+      var locais = dadosEl ? JSON.parse(dadosEl.textContent) : [];
+      window.inicializarMapaConexao({
+        elementId: "mapa-home",
+        centroLat: Number("{{ centro_lat|stringformat:'f' }}"),
+        centroLng: Number("{{ centro_lng|stringformat:'f' }}"),
+        zoom: Number("{{ centro_zoom }}"),
+        locaisIniciais: locais,
+        scrollWheelZoom: false
+      });
+    });
+  </script>
+{% endblock %}

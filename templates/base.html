@@ -1,0 +1,173 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-BR" class="h-full">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Conexão Comunitária · Feira de Santana{% endblock %}</title>
+  <meta name="description" content="Rede colaborativa de entidades e grupos voluntários de combate à insegurança alimentar em Feira de Santana - BA.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="{% static 'css/output.css' %}">
+  <script src="https://unpkg.com/htmx.org@2.0.4" defer></script>
+
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="min-h-full flex flex-col bg-stone-50 text-stone-800">
+
+  <!-- Barra Superior Solidária -->
+  <div class="bg-emerald-950 text-emerald-50 text-xs py-2 px-4">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <p class="flex items-center gap-2 font-medium">
+        <span class="inline-block h-2 w-2 rounded-full bg-amber-400"></span>
+        <span>Feira de Santana — BA · Rede colaborativa de segurança alimentar e cuidado solidário</span>
+      </p>
+      <p class="text-emerald-200/90 hidden sm:block">
+        Dados públicos institucionais em conformidade com a LGPD
+      </p>
+    </div>
+  </div>
+
+  <!-- Navegação Principal -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-stone-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-18 py-3">
+        <a href="{% url 'rede:home' %}" class="flex items-center gap-3 group">
+          <div class="h-11 w-11 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+            </svg>
+          </div>
+          <div>
+            <span class="block text-lg font-extrabold tracking-tight text-stone-900 leading-none">
+              Conexão Comunitária
+            </span>
+            <span class="block text-xs font-medium text-amber-700 mt-0.5">
+              Feira de Santana · Quem alimenta se conecta
+            </span>
+          </div>
+        </a>
+
+        <!-- Menu Desktop -->
+        <nav class="hidden md:flex items-center gap-1 text-sm font-semibold">
+          <a href="{% url 'rede:home' %}" class="px-3.5 py-2 rounded-xl text-stone-700 hover:text-amber-700 hover:bg-amber-50/70 transition">
+            Início
+          </a>
+          <a href="{% url 'rede:mapa' %}" class="px-3.5 py-2 rounded-xl text-stone-700 hover:text-amber-700 hover:bg-amber-50/70 transition">
+            Mapa Territorial
+          </a>
+          <a href="{% url 'rede:agendas' %}" class="px-3.5 py-2 rounded-xl text-stone-700 hover:text-amber-700 hover:bg-amber-50/70 transition">
+            Agendas e Turnos
+          </a>
+          <a href="{% url 'rede:entidades' %}" class="px-3.5 py-2 rounded-xl text-stone-700 hover:text-amber-700 hover:bg-amber-50/70 transition">
+            Entidades
+          </a>
+          <a href="{% url 'rede:sobre' %}" class="px-3.5 py-2 rounded-xl text-stone-700 hover:text-amber-700 hover:bg-amber-50/70 transition">
+            Sobre &amp; LGPD
+          </a>
+        </nav>
+
+        <!-- Ações Administrativas -->
+        <div class="flex items-center gap-2">
+          {% if user.is_authenticated and user.is_staff %}
+            <a href="{% url 'painel:dashboard' %}" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-emerald-800 transition">
+              <span>Painel Gestor</span>
+            </a>
+            <form method="post" action="{% url 'painel:logout' %}" class="inline">
+              {% csrf_token %}
+              <button type="submit" class="rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs sm:text-sm font-medium text-stone-600 hover:bg-stone-100 transition cursor-pointer">
+                Sair
+              </button>
+            </form>
+          {% else %}
+            <a href="{% url 'painel:login' %}" class="inline-flex items-center gap-1.5 rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-xs sm:text-sm font-semibold text-stone-700 hover:border-amber-400 hover:text-amber-800 transition">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+              </svg>
+              <span>Área Administrativa</span>
+            </a>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Menu Mobile Rápido -->
+      <nav class="flex md:hidden items-center gap-1 overflow-x-auto pb-3 text-xs font-semibold border-t border-stone-100 pt-2">
+        <a href="{% url 'rede:home' %}" class="px-3 py-1.5 rounded-lg bg-stone-100 text-stone-700 whitespace-nowrap">Início</a>
+        <a href="{% url 'rede:mapa' %}" class="px-3 py-1.5 rounded-lg bg-stone-100 text-stone-700 whitespace-nowrap">Mapa</a>
+        <a href="{% url 'rede:agendas' %}" class="px-3 py-1.5 rounded-lg bg-stone-100 text-stone-700 whitespace-nowrap">Agendas</a>
+        <a href="{% url 'rede:entidades' %}" class="px-3 py-1.5 rounded-lg bg-stone-100 text-stone-700 whitespace-nowrap">Entidades</a>
+        <a href="{% url 'rede:sobre' %}" class="px-3 py-1.5 rounded-lg bg-stone-100 text-stone-700 whitespace-nowrap">LGPD</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Mensagens de Feedback / Alertas Solidários -->
+  {% if messages %}
+    <div class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-4 space-y-3">
+      {% for message in messages %}
+        <div role="alert" class="rounded-2xl border p-4 shadow-xs flex items-start gap-3 {% if 'warning' in message.tags %}bg-amber-50 border-amber-300 text-amber-950{% elif 'error' in message.tags %}bg-rose-50 border-rose-300 text-rose-950{% elif 'success' in message.tags %}bg-emerald-50 border-emerald-300 text-emerald-950{% else %}bg-stone-100 border-stone-300 text-stone-900{% endif %}">
+          <div class="mt-0.5 shrink-0">
+            {% if 'warning' in message.tags %}
+              <svg class="h-5 w-5 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+              </svg>
+            {% else %}
+              <svg class="h-5 w-5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg>
+            {% endif %}
+          </div>
+          <div class="text-sm font-medium leading-relaxed">{{ message }}</div>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <!-- Conteúdo Principal -->
+  <main class="flex-1">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Rodapé -->
+  <footer class="bg-stone-900 text-stone-300 mt-16 border-t border-stone-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div>
+          <p class="text-white font-bold text-lg">Conexão Comunitária</p>
+          <p class="text-sm text-stone-400 mt-2 leading-relaxed">
+            Articulando entidades voluntárias e sociais em Feira de Santana para garantir
+            que o alimento chegue a quem mais precisa, sem deixar regiões esquecidas e sem
+            sobrecarregar os mesmos turnos em UPAs e hospitais.
+          </p>
+        </div>
+        <div>
+          <p class="text-white font-semibold text-sm uppercase tracking-wider">Acesso Público</p>
+          <ul class="mt-3 space-y-2 text-sm">
+            <li><a href="{% url 'rede:mapa' %}" class="hover:text-amber-400 transition">Mapa de Locais Assistidos e Desassistidos</a></li>
+            <li><a href="{% url 'rede:agendas' %}" class="hover:text-amber-400 transition">Grade de Turnos e Horários</a></li>
+            <li><a href="{% url 'rede:entidades' %}" class="hover:text-amber-400 transition">Entidades Atuantes ({{ nav_total_entidades }})</a></li>
+            <li><a href="{% url 'rede:sobre' %}" class="hover:text-amber-400 transition">Compromisso LGPD e Governança</a></li>
+          </ul>
+        </div>
+        <div class="rounded-2xl bg-stone-800/70 p-5 border border-stone-700/70">
+          <p class="text-amber-400 font-semibold text-xs uppercase tracking-wider">Privacidade &amp; LGPD</p>
+          <p class="text-xs text-stone-300 mt-2 leading-relaxed">
+            Este portal publica exclusivamente dados básicos institucionais de entidades,
+            pontos públicos de atuação e horários de distribuição. Não coletamos nem
+            exibimos dados pessoais de voluntários ou pessoas assistidas (Lei nº 13.709/2018).
+          </p>
+        </div>
+      </div>
+      <div class="mt-8 pt-6 border-t border-stone-800 flex flex-col sm:flex-row items-center justify-between text-xs text-stone-500 gap-2">
+        <span>Conexão Comunitária · Feira de Santana, Bahia</span>
+        <span>Gestão colaborativa de segurança alimentar</span>
+      </div>
+    </div>
+  </footer>
+
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

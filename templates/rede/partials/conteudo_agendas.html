@@ -1,0 +1,99 @@
+<div class="space-y-8">
+  <div class="flex items-center justify-between">
+    <p class="text-xs font-bold uppercase tracking-wider text-stone-500">
+      Exibindo {{ total_filtradas }} ação(ões) vigente(s)
+    </p>
+  </div>
+
+  <!-- Ações Recorrentes Semanais -->
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    {% for grupo in semanais_por_dia %}
+      <div class="rounded-2xl bg-white border border-stone-200 p-5 shadow-2xs">
+        <div class="flex items-center justify-between pb-3 border-b border-stone-100">
+          <h2 class="text-base font-extrabold text-stone-900">{{ grupo.dia_nome }}</h2>
+          <span class="rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-bold text-stone-700">
+            {{ grupo.acoes|length }} ação(ões)
+          </span>
+        </div>
+
+        {% if grupo.acoes %}
+          <div class="mt-3 divide-y divide-stone-100">
+            {% for ag in grupo.acoes %}
+              <div class="py-3 first:pt-1 last:pb-1">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="inline-flex items-center gap-1.5 text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-0.5">
+                    {{ ag.get_turno_display }} · {{ ag.resumo_horario }}
+                  </span>
+                  {% if ag.em_sobreposicao %}
+                    <span class="rounded-full bg-amber-100 border border-amber-300 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-900">
+                      Sobreposição no turno
+                    </span>
+                  {% endif %}
+                </div>
+
+                <div class="mt-2 flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
+                  <a href="{% url 'rede:detalhe_local' ag.local.slug %}" class="text-sm font-extrabold text-stone-900 hover:text-amber-700">
+                    {{ ag.local.nome }}
+                  </a>
+                  <span class="text-xs text-stone-500">{{ ag.local.bairro }}</span>
+                </div>
+
+                <div class="mt-1 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <a href="{% url 'rede:detalhe_entidade' ag.entidade.slug %}" class="font-bold text-emerald-800 hover:underline">
+                    {{ ag.entidade.nome }}
+                  </a>
+                  <span class="text-stone-600">
+                    {{ ag.get_tipo_alimentacao_display }} (~{{ ag.refeicoes_estimadas }} porções)
+                  </span>
+                </div>
+                {% if ag.itens_detalhe %}
+                  <p class="mt-1 text-xs text-stone-500">{{ ag.itens_detalhe }}</p>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="mt-4 text-xs text-stone-400 italic">Nenhuma ação recorrente cadastrada para este dia nos filtros atuais.</p>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+
+  <!-- Ações Pontuais Agendadas no Calendário -->
+  <div class="rounded-2xl bg-white border border-stone-200 p-6 shadow-2xs">
+    <div class="flex items-center justify-between pb-3 border-b border-stone-100">
+      <div>
+        <h2 class="text-lg font-extrabold text-stone-900">Ações Pontuais por Data Específica</h2>
+        <p class="text-xs text-stone-500">Mutirões, datas comemorativas ou coberturas extraordinárias agendadas no calendário.</p>
+      </div>
+      <span class="rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-bold text-emerald-800">
+        {{ pontuais|length }} agendada(s)
+      </span>
+    </div>
+
+    {% if pontuais %}
+      <div class="mt-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {% for ag in pontuais %}
+          <div class="rounded-2xl border {% if ag.em_sobreposicao %}border-amber-300 bg-amber-50/40{% else %}border-stone-200 bg-stone-50/60{% endif %} p-4">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold text-emerald-800">{{ ag.resumo_quando }}</span>
+              {% if ag.em_sobreposicao %}
+                <span class="rounded bg-amber-200 px-2 py-0.5 text-[10px] font-extrabold text-amber-950">Sobreposição</span>
+              {% endif %}
+            </div>
+            <p class="mt-1 text-xs font-bold text-stone-600">{{ ag.get_turno_display }} · {{ ag.resumo_horario }}</p>
+            <a href="{% url 'rede:detalhe_local' ag.local.slug %}" class="block mt-1.5 text-sm font-extrabold text-stone-900 hover:text-amber-700">
+              {{ ag.local.nome }}
+            </a>
+            <p class="mt-1 text-xs text-stone-700">
+              Por <a href="{% url 'rede:detalhe_entidade' ag.entidade.slug %}" class="font-bold text-emerald-800 hover:underline">{{ ag.entidade.nome }}</a>
+              · {{ ag.get_tipo_alimentacao_display }}
+            </p>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="mt-4 text-xs text-stone-500">Nenhuma ação pontual futura encontrada para os filtros selecionados.</p>
+    {% endif %}
+  </div>
+</div>

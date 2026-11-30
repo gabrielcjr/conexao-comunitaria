@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Sobre &amp; Compromisso LGPD · Conexão Comunitária{% endblock %}
+
+{% block content %}
+  <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
+    <div class="rounded-3xl bg-white border border-stone-200 p-8 shadow-xs">
+      <span class="text-xs font-bold uppercase tracking-wider text-amber-700">Nossa Missão em Feira de Santana</span>
+      <h1 class="mt-2 text-3xl font-extrabold text-stone-900">Por que a Conexão Comunitária existe?</h1>
+      <p class="mt-4 text-base text-stone-700 leading-relaxed">
+        Diversas entidades voluntárias, projetos independentes, igrejas e associações de Feira de Santana
+        saem semanalmente para levar sopão, mingau, café e marmitas a quem enfrenta insegurança alimentar.
+        Sem comunicação integrada, porém, era comum duas equipes chegarem na mesma noite em uma mesma UPA
+        ou hospital público, enquanto outros bairros e pontos de concentração permaneciam desassistidos.
+      </p>
+      <p class="mt-4 text-base text-stone-700 leading-relaxed">
+        A <strong>Conexão Comunitária</strong> nasceu para dar visibilidade pública aos locais assistidos,
+        aos horários de cada grupo e às regiões que ainda precisam de apoio — respeitando a autonomia do
+        voluntariado e promovendo cooperação fraterna.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div class="rounded-3xl bg-emerald-50/70 border border-emerald-200 p-6">
+        <h2 class="text-lg font-extrabold text-emerald-950">Governança e Cadastro</h2>
+        <p class="mt-2 text-sm text-emerald-900/90 leading-relaxed">
+          Para preservar a confiabilidade das informações, o cadastro e a atualização de entidades,
+          locais e agendas são realizados pela equipe administrativa, enquanto a consulta ao mapa e
+          à grade de turnos é 100% pública e gratuita para toda a comunidade.
+        </p>
+      </div>
+
+      <div class="rounded-3xl bg-amber-50/70 border border-amber-200 p-6">
+        <h2 class="text-lg font-extrabold text-amber-950">Proteção de Dados (LGPD)</h2>
+        <p class="mt-2 text-sm text-amber-950/90 leading-relaxed">
+          Seguindo o princípio da necessidade e minimização da Lei Geral de Proteção de Dados
+          (Lei nº 13.709/2018), mantemos apenas dados institucionais básicos das iniciativas.
+          Não armazenamos CPF, endereço residencial ou telefone pessoal de voluntários nem de pessoas assistidas.
+        </p>
+      </div>
+    </div>
+  </div>
+{% endblock %}
