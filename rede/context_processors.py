@@ -1,17 +1,35 @@
-"""Context processor leve para indicadores globais no cabeçalho/rodapé."""
+"""Context processor leve para indicadores globais e URL de tiles do mapa."""
+
+from urllib.parse import quote
+
+from django.conf import settings
 
 from rede.models import Entidade, LocalAtuacao
 
+CARTO_VOYAGER_BASE = (
+    "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
+)
+
+
+def obter_carto_tile_url() -> str:
+    chave = getattr(settings, "CARTO_API_KEY", "").strip()
+    if chave:
+        return f"{CARTO_VOYAGER_BASE}?key={quote(chave)}"
+    return CARTO_VOYAGER_BASE
+
 
 def estatisticas_globais(request):
-    """Disponibiliza contadores básicos sem sobrecarregar páginas administrativas."""
+    """Disponibiliza contadores básicos e URL de tiles CARTO sem sobrecarregar views."""
+    tile_url = obter_carto_tile_url()
     try:
         return {
             "nav_total_entidades": Entidade.objects.filter(ativa=True).count(),
             "nav_total_locais": LocalAtuacao.objects.filter(ativo=True).count(),
+            "carto_tile_url": tile_url,
         }
     except Exception:
         return {
             "nav_total_entidades": 0,
             "nav_total_locais": 0,
+            "carto_tile_url": tile_url,
         }

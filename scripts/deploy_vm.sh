@@ -67,6 +67,7 @@ kubectl -n conexao create secret generic conexao-secret \
     --from-literal=POSTGRES_DB="$DB_NAME" \
     --from-literal=POSTGRES_USER="$DB_USER" \
     --from-literal=POSTGRES_PASSWORD="$DB_PASS" \
+    --from-literal=CARTO_API_KEY="${CARTO_API_KEY:-}" \
     --dry-run=client -o yaml | kubectl apply -f -
 
 kubectl apply -f k8s/conexao.yaml

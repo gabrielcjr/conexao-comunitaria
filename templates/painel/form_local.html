@@ -123,10 +123,14 @@
       var lngInicial = parseFloat(lngInput.value) || Number("{{ centro_lng|stringformat:'f' }}");
 
       var mapa = L.map("mapa-seletor-local").setView([latInicial, lngInicial], 14);
-      L.tileLayer(
-        "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
-        { attribution: "&copy; OpenStreetMap &copy; CARTO", maxZoom: 19 }
-      ).addTo(mapa);
+      var tileUrl =
+        (document.body && document.body.dataset && document.body.dataset.tileUrl) ||
+        "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png";
+      L.tileLayer(tileUrl, {
+        attribution: "&copy; OpenStreetMap &copy; CARTO",
+        subdomains: "abcd",
+        maxZoom: 19,
+      }).addTo(mapa);
 
       var marker = L.marker([latInicial, lngInicial], { draggable: true }).addTo(mapa);
 

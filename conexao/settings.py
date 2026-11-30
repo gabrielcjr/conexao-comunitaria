@@ -171,10 +171,11 @@ LOGIN_URL = "painel:login"
 LOGIN_REDIRECT_URL = "painel:dashboard"
 LOGOUT_REDIRECT_URL = "rede:home"
 
-# Coordenadas padrão de Feira de Santana - BA
+# Coordenadas padrão de Feira de Santana - BA e chave opcional do mapa CARTO
 FEIRA_DE_SANTANA_LAT = -12.259720
 FEIRA_DE_SANTANA_LNG = -38.964720
 FEIRA_DE_SANTANA_ZOOM = 13
+CARTO_API_KEY = env("CARTO_API_KEY", default="")
 
 # Hardening de Segurança em Produção
 if not DEBUG and not IS_TESTING:

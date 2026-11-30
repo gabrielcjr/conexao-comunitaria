@@ -148,3 +148,12 @@ class TestApiMapaHtmxESeed:
         # Refresh recria de forma limpa
         call_command("seed_feira", "--refresh")
         assert Entidade.objects.count() == qtd_entidades
+
+    def test_carto_tile_url_injeta_chave_via_variavel_de_ambiente(
+        self, client, settings
+    ):
+        settings.CARTO_API_KEY = "chave-ficticia-de-teste"
+        resp = client.get(reverse("rede:mapa"))
+        assert resp.status_code == 200
+        html = resp.content.decode("utf-8")
+        assert "?key=chave-ficticia-de-teste" in html

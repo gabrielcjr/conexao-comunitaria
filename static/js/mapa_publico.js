@@ -119,15 +119,16 @@
       scrollWheelZoom: config.scrollWheelZoom !== false,
     }).setView([config.centroLat, config.centroLng], config.zoom || 13);
 
-    L.tileLayer(
-      "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
-      {
-        attribution:
-          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; CARTO',
-        subdomains: "abcd",
-        maxZoom: 19,
-      }
-    ).addTo(mapa);
+    var tileUrl =
+      (document.body && document.body.dataset && document.body.dataset.tileUrl) ||
+      "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png";
+
+    L.tileLayer(tileUrl, {
+      attribution:
+        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; CARTO',
+      subdomains: "abcd",
+      maxZoom: 19,
+    }).addTo(mapa);
 
     var camadaMarkers = L.layerGroup().addTo(mapa);
     var indiceMarkers = {};
