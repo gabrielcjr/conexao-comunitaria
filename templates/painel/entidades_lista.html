@@ -1,0 +1,59 @@
+{% extends "painel/base_painel.html" %}
+
+{% block title %}Gerenciar Entidades · Painel{% endblock %}
+
+{% block painel_content %}
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+    <div>
+      <h1 class="text-2xl font-extrabold text-stone-900">Entidades Cadastradas</h1>
+      <p class="text-xs text-stone-500 mt-0.5">Mantenha apenas dados institucionais básicos (conformidade LGPD).</p>
+    </div>
+    <a href="{% url 'painel:entidade_criar' %}" class="rounded-xl bg-amber-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-amber-700">
+      + Cadastrar Entidade
+    </a>
+  </div>
+
+  <div class="rounded-2xl bg-white border border-stone-200 overflow-x-auto shadow-2xs">
+    <table class="w-full text-left text-xs">
+      <thead class="bg-stone-50 border-b border-stone-200 text-stone-600 uppercase">
+        <tr>
+          <th class="py-3 px-4 font-bold">Entidade</th>
+          <th class="py-3 px-4 font-bold">Natureza</th>
+          <th class="py-3 px-4 font-bold">Alimentos</th>
+          <th class="py-3 px-4 font-bold">Status</th>
+          <th class="py-3 px-4 font-bold text-right">Ações</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-stone-100">
+        {% for ent in entidades %}
+          <tr>
+            <td class="py-3.5 px-4">
+              <p class="font-bold text-stone-900 text-sm">{{ ent.nome }}</p>
+              <p class="text-stone-500">{% if ent.eh_voluntaria %}Voluntária{% else %}Não voluntária{% endif %}{% if ent.bairro_base %} · {{ ent.bairro_base }}{% endif %}</p>
+            </td>
+            <td class="py-3.5 px-4 text-stone-700">{{ ent.get_natureza_display }}</td>
+            <td class="py-3.5 px-4 text-stone-700">{{ ent.itens_fornecidos }}</td>
+            <td class="py-3.5 px-4">
+              {% if ent.ativa %}
+                <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 font-bold text-emerald-800">Ativa</span>
+              {% else %}
+                <span class="rounded-full bg-stone-200 px-2.5 py-0.5 font-bold text-stone-600">Inativa</span>
+              {% endif %}
+            </td>
+            <td class="py-3.5 px-4 text-right space-x-2 whitespace-nowrap">
+              <a href="{% url 'painel:entidade_editar' ent.pk %}" class="font-bold text-amber-700 hover:underline">Editar</a>
+              <form method="post" action="{% url 'painel:entidade_alternar_status' ent.pk %}" class="inline">
+                {% csrf_token %}
+                <button type="submit" class="font-semibold text-stone-600 hover:text-stone-900 cursor-pointer">
+                  {% if ent.ativa %}Desativar{% else %}Ativar{% endif %}
+                </button>
+              </form>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="py-8 text-center text-stone-500">Nenhuma entidade cadastrada.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

@@ -1,0 +1,60 @@
+{% extends "painel/base_painel.html" %}
+
+{% block title %}Gerenciar Locais · Painel{% endblock %}
+
+{% block painel_content %}
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+    <div>
+      <h1 class="text-2xl font-extrabold text-stone-900">Locais de Atuação em Feira de Santana</h1>
+      <p class="text-xs text-stone-500 mt-0.5">UPAs, hospitais públicos, praças, rodoviária e comunidades mapeadas.</p>
+    </div>
+    <a href="{% url 'painel:local_criar' %}" class="rounded-xl bg-amber-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-amber-700">
+      + Cadastrar Local no Mapa
+    </a>
+  </div>
+
+  <div class="rounded-2xl bg-white border border-stone-200 overflow-x-auto shadow-2xs">
+    <table class="w-full text-left text-xs">
+      <thead class="bg-stone-50 border-b border-stone-200 text-stone-600 uppercase">
+        <tr>
+          <th class="py-3 px-4 font-bold">Local</th>
+          <th class="py-3 px-4 font-bold">Categoria</th>
+          <th class="py-3 px-4 font-bold">Bairro / Região</th>
+          <th class="py-3 px-4 font-bold">Cobertura</th>
+          <th class="py-3 px-4 font-bold text-right">Ações</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-stone-100">
+        {% for loc in locais %}
+          <tr>
+            <td class="py-3.5 px-4">
+              <p class="font-bold text-stone-900 text-sm">{{ loc.nome }}</p>
+              <p class="text-stone-500">Concentração: {{ loc.get_concentracao_estimada_display }}</p>
+            </td>
+            <td class="py-3.5 px-4 text-stone-700">{{ loc.get_tipo_display }}</td>
+            <td class="py-3.5 px-4 text-stone-700">{{ loc.bairro }} ({{ loc.get_regiao_display }})</td>
+            <td class="py-3.5 px-4">
+              {% if not loc.ativo %}
+                <span class="rounded-full bg-stone-200 px-2.5 py-0.5 font-bold text-stone-600">Inativo</span>
+              {% elif loc.status_meta %}
+                <span class="rounded-full border px-2.5 py-0.5 font-bold {{ loc.status_meta.badge_css }}">{{ loc.status_meta.rotulo }}</span>
+              {% endif %}
+            </td>
+            <td class="py-3.5 px-4 text-right space-x-2 whitespace-nowrap">
+              <a href="{% url 'rede:detalhe_local' loc.slug %}" class="font-semibold text-emerald-700 hover:underline">Ver Matriz</a>
+              <a href="{% url 'painel:local_editar' loc.pk %}" class="font-bold text-amber-700 hover:underline">Editar</a>
+              <form method="post" action="{% url 'painel:local_alternar_status' loc.pk %}" class="inline">
+                {% csrf_token %}
+                <button type="submit" class="font-semibold text-stone-600 hover:text-stone-900 cursor-pointer">
+                  {% if loc.ativo %}Desativar{% else %}Ativar{% endif %}
+                </button>
+              </form>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="py-8 text-center text-stone-500">Nenhum local cadastrado.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

@@ -1,0 +1,93 @@
+{% extends "painel/base_painel.html" %}
+
+{% block title %}Painel Gestor · Conexão Comunitária{% endblock %}
+
+{% block painel_content %}
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+    <div>
+      <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">Gestão da Rede · Feira de Santana</span>
+      <h1 class="text-2xl sm:text-3xl font-extrabold text-stone-900 mt-0.5">Painel Administrativo</h1>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <a href="{% url 'painel:entidade_criar' %}" class="rounded-xl bg-white border border-stone-300 px-3.5 py-2 text-xs font-bold text-stone-800 hover:border-amber-400">+ Nova Entidade</a>
+      <a href="{% url 'painel:local_criar' %}" class="rounded-xl bg-white border border-stone-300 px-3.5 py-2 text-xs font-bold text-stone-800 hover:border-amber-400">+ Novo Local</a>
+      <a href="{% url 'painel:agenda_criar' %}" class="rounded-xl bg-amber-600 px-4 py-2 text-xs font-bold text-white hover:bg-amber-700">+ Agendar Ação</a>
+    </div>
+  </div>
+
+  <!-- Indicadores -->
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+    <div class="rounded-2xl bg-white border border-stone-200 p-5">
+      <p class="text-xs font-bold uppercase text-stone-500">Entidades Ativas</p>
+      <p class="mt-2 text-3xl font-extrabold text-stone-900">{{ entidades_ativas }}</p>
+      <p class="text-xs text-stone-400 mt-1">de {{ total_entidades }} cadastradas</p>
+    </div>
+    <div class="rounded-2xl bg-white border border-emerald-200 p-5">
+      <p class="text-xs font-bold uppercase text-emerald-700">Locais Assistidos</p>
+      <p class="mt-2 text-3xl font-extrabold text-emerald-700">{{ contagem_status.ASSISTIDO }}</p>
+      <p class="text-xs text-stone-500 mt-1">{{ total_agendas }} ações ativas</p>
+    </div>
+    <div class="rounded-2xl bg-rose-50/70 border border-rose-200 p-5">
+      <p class="text-xs font-bold uppercase text-rose-800">Desassistidos / Parciais</p>
+      <p class="mt-2 text-3xl font-extrabold text-rose-700">
+        {{ contagem_status.DESASSISTIDO|add:contagem_status.PARCIAL_PRIORITARIO }}
+      </p>
+      <p class="text-xs text-rose-800/80 mt-1">Prioridade de articulação</p>
+    </div>
+    <div class="rounded-2xl bg-amber-50/70 border border-amber-200 p-5">
+      <p class="text-xs font-bold uppercase text-amber-800">Alertas de Sobreposição</p>
+      <p class="mt-2 text-3xl font-extrabold text-amber-700">{{ alertas_sobreposicao|length }}</p>
+      <p class="text-xs text-amber-900/80 mt-1">Turnos com +1 entidade</p>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <!-- Alertas de Sobreposição -->
+    <div class="rounded-2xl bg-white border border-stone-200 p-6">
+      <h2 class="text-lg font-extrabold text-stone-900">Alertas de Sobreposição de Turno</h2>
+      <p class="text-xs text-stone-500 mt-0.5">
+        O sistema não bloqueia o voluntariado, mas sinaliza onde 2+ entidades coincidem no mesmo turno:
+      </p>
+
+      <div class="mt-4 space-y-3">
+        {% for al in alertas_sobreposicao %}
+          <div class="rounded-xl bg-amber-50 border border-amber-200 p-4">
+            <div class="flex items-center justify-between text-xs font-bold text-amber-900">
+              <span>{{ al.local.nome }}</span>
+              <span>{{ al.referencia_temporal }} · {{ al.turno_display }}</span>
+            </div>
+            <p class="mt-1 text-xs text-stone-700">
+              Equipes: <strong>{{ al.entidades_nomes|join:", " }}</strong>
+            </p>
+          </div>
+        {% empty %}
+          <p class="text-xs text-emerald-700 font-semibold">Nenhuma sobreposição ativa registrada!</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Locais Precisando de Apoio -->
+    <div class="rounded-2xl bg-white border border-stone-200 p-6">
+      <h2 class="text-lg font-extrabold text-stone-900">Regiões Desassistidas ou com Lacunas</h2>
+      <p class="text-xs text-stone-500 mt-0.5">
+        Locais prontos para receber novas agendas solidárias:
+      </p>
+
+      <div class="mt-4 space-y-3">
+        {% for loc in locais_precisando_apoio %}
+          <div class="rounded-xl border border-stone-200 p-3.5 flex items-center justify-between gap-3">
+            <div>
+              <p class="text-sm font-bold text-stone-900">{{ loc.nome }} <span class="text-xs font-normal text-stone-500">({{ loc.bairro }})</span></p>
+              <p class="text-xs text-rose-700">{{ loc.status_meta.rotulo }}{% if loc.turnos_desassistidos %} · {{ loc.turnos_desassistidos }}{% endif %}</p>
+            </div>
+            <a href="{% url 'painel:agenda_criar' %}?local={{ loc.id }}" class="shrink-0 rounded-lg bg-amber-100 px-3 py-1.5 text-xs font-bold text-amber-900 hover:bg-amber-200">
+              Agendar aqui
+            </a>
+          </div>
+        {% empty %}
+          <p class="text-xs text-emerald-700 font-semibold">Todos os locais mapeados estão assistidos!</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+{% endblock %}

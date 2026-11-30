@@ -1,0 +1,87 @@
+{% extends "painel/base_painel.html" %}
+
+{% block title %}{{ titulo_pagina }} · Painel{% endblock %}
+
+{% block painel_content %}
+  <div class="max-w-3xl mx-auto">
+    <a href="{% url 'painel:entidades_lista' %}" class="text-xs font-bold text-amber-700 hover:underline">&larr; Voltar para entidades</a>
+    <h1 class="mt-2 text-2xl font-extrabold text-stone-900">{{ titulo_pagina }}</h1>
+
+    <div class="mt-3 rounded-2xl bg-amber-50 border border-amber-200 p-4 text-xs text-amber-950">
+      <strong>Proteção LGPD:</strong> Cadastre apenas dados básicos institucionais. Não insira CPF, RG, endereço residencial nem telefone pessoal de voluntários ou assistidos.
+    </div>
+
+    <form method="post" class="mt-6 rounded-3xl bg-white border border-stone-200 p-6 sm:p-8 shadow-2xs space-y-5">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs font-bold text-rose-900">
+          {{ form.non_field_errors }}
+        </div>
+      {% endif %}
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-bold text-stone-700 mb-1">{{ form.nome.label }} *</label>
+          {{ form.nome }}
+          {% if form.nome.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.nome.errors|striptags }}</p>{% endif %}
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-stone-700 mb-1">{{ form.sigla.label }}</label>
+          {{ form.sigla }}
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-bold text-stone-700 mb-1">{{ form.natureza.label }}</label>
+          {{ form.natureza }}
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-stone-700 mb-1">{{ form.bairro_base.label }}</label>
+          {{ form.bairro_base }}
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-stone-700 mb-1">{{ form.itens_fornecidos.label }} *</label>
+        {{ form.itens_fornecidos }}
+        {% if form.itens_fornecidos.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.itens_fornecidos.errors|striptags }}</p>{% endif %}
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-stone-700 mb-1">{{ form.descricao.label }}</label>
+        {{ form.descricao }}
+        {% if form.descricao.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.descricao.errors|striptags }}</p>{% endif %}
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-bold text-stone-700 mb-1">{{ form.canal_publico.label }}</label>
+          {{ form.canal_publico }}
+          {% if form.canal_publico.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.canal_publico.errors|striptags }}</p>{% endif %}
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-stone-700 mb-1">{{ form.email_institucional.label }}</label>
+          {{ form.email_institucional }}
+          {% if form.email_institucional.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.email_institucional.errors|striptags }}</p>{% endif %}
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-6 pt-2">
+        <label class="inline-flex items-center gap-2 text-sm font-semibold text-stone-800 cursor-pointer">
+          {{ form.eh_voluntaria }} <span>{{ form.eh_voluntaria.label }}</span>
+        </label>
+        <label class="inline-flex items-center gap-2 text-sm font-semibold text-stone-800 cursor-pointer">
+          {{ form.ativa }} <span>{{ form.ativa.label }}</span>
+        </label>
+      </div>
+
+      <div class="pt-4 border-t border-stone-100 flex items-center justify-end gap-3">
+        <a href="{% url 'painel:entidades_lista' %}" class="rounded-xl border border-stone-300 px-4 py-2.5 text-xs font-bold text-stone-700">Cancelar</a>
+        <button type="submit" class="rounded-xl bg-amber-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-amber-700 cursor-pointer">
+          Salvar Entidade
+        </button>
+      </div>
+    </form>
+  </div>
+{% endblock %}

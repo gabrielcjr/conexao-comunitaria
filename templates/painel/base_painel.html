@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <div class="bg-stone-900 text-stone-100 border-b border-stone-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-1 sm:gap-2 text-xs sm:text-sm font-semibold">
+        <a href="{% url 'painel:dashboard' %}" class="px-3 py-1.5 rounded-xl hover:bg-stone-800 transition">Visão Geral</a>
+        <a href="{% url 'painel:entidades_lista' %}" class="px-3 py-1.5 rounded-xl hover:bg-stone-800 transition">Entidades</a>
+        <a href="{% url 'painel:locais_lista' %}" class="px-3 py-1.5 rounded-xl hover:bg-stone-800 transition">Locais de Atuação</a>
+        <a href="{% url 'painel:agendas_lista' %}" class="px-3 py-1.5 rounded-xl hover:bg-stone-800 transition">Agendas &amp; Turnos</a>
+      </div>
+      <div class="flex items-center gap-3 text-xs">
+        <a href="/admin/" class="text-amber-400 hover:underline font-semibold">Django Admin Avançado &nearr;</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    {% block painel_content %}{% endblock %}
+  </div>
+{% endblock %}
