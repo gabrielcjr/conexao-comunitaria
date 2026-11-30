@@ -33,7 +33,7 @@ COPY . /app/
 COPY --from=css-builder /app/static/css/output.css /app/static/css/output.css
 
 RUN chmod +x /app/scripts/entrypoint.sh \
-    && USE_SQLITE=True python manage.py collectstatic --noinput
+    && USE_SQLITE=True python manage.py collectstatic --noinput --ignore css/input.css
 
 RUN addgroup --system --gid 1000 appgroup \
     && adduser --system --uid 1000 --gid 1000 appuser \
