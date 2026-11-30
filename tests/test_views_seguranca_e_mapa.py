@@ -157,3 +157,33 @@ class TestApiMapaHtmxESeed:
         assert resp.status_code == 200
         html = resp.content.decode("utf-8")
         assert "?key=chave-ficticia-de-teste" in html
+
+    def test_django_admin_sempre_em_portugues_mesmo_com_accept_language_ingles(
+        self, client, usuario_admin
+    ):
+        headers_en = {"HTTP_ACCEPT_LANGUAGE": "en-US,en;q=0.9"}
+
+        resp_login = client.get("/admin/login/", **headers_en)
+        assert resp_login.status_code == 200
+        html_login = resp_login.content.decode("utf-8")
+        assert 'lang="pt-br"' in html_login
+        assert "Usuário:" in html_login
+        assert "Acessar" in html_login
+        assert "Username:" not in html_login
+
+        usuario_admin.is_superuser = True
+        usuario_admin.save()
+        client.force_login(usuario_admin)
+
+        for admin_url in [
+            "/admin/",
+            "/admin/rede/entidade/",
+            "/admin/rede/localatuacao/",
+            "/admin/rede/agendaacao/",
+        ]:
+            resp = client.get(admin_url, **headers_en)
+            assert resp.status_code == 200
+            conteudo = resp.content.decode("utf-8")
+            assert 'lang="pt-br"' in conteudo
+            assert "Authentication and Authorization" not in conteudo
+            assert "Recent actions" not in conteudo

@@ -1,9 +1,29 @@
-"""Configuração customizada do Django Admin em português com alertas de sobreposição."""
+"""Configuração customizada do Django Admin 100% em Português com alertas solidários."""
 
 from django.contrib import admin, messages
 
 from rede.models import AgendaAcao, Entidade, LocalAtuacao
 from rede.services import verificar_sobreposicao_candidata
+
+
+@admin.action(description="Ativar registros selecionados")
+def acao_ativar_entidades(modeladmin, request, queryset):
+    atualizados = queryset.update(ativa=True)
+    modeladmin.message_user(
+        request,
+        f"{atualizados} entidade(s) ativada(s) com sucesso.",
+        messages.SUCCESS,
+    )
+
+
+@admin.action(description="Desativar registros selecionados")
+def acao_desativar_entidades(modeladmin, request, queryset):
+    atualizados = queryset.update(ativa=False)
+    modeladmin.message_user(
+        request,
+        f"{atualizados} entidade(s) desativada(s).",
+        messages.INFO,
+    )
 
 
 @admin.register(Entidade)
@@ -20,6 +40,66 @@ class EntidadeAdmin(admin.ModelAdmin):
     list_filter = ("ativa", "eh_voluntaria", "natureza")
     search_fields = ("nome", "sigla", "itens_fornecidos", "bairro_base")
     prepopulated_fields = {"slug": ("nome",)}
+    readonly_fields = ("criado_em", "atualizado_em")
+    actions = [acao_ativar_entidades, acao_desativar_entidades]
+    fieldsets = (
+        (
+            "Identificação Institucional",
+            {
+                "fields": (
+                    "nome",
+                    "sigla",
+                    "slug",
+                    "natureza",
+                    "eh_voluntaria",
+                )
+            },
+        ),
+        (
+            "Atuação e Alimentos Distribuídos",
+            {
+                "fields": (
+                    "itens_fornecidos",
+                    "bairro_base",
+                    "descricao",
+                )
+            },
+        ),
+        (
+            "Canais Públicos Autorizados (LGPD)",
+            {
+                "description": (
+                    "Informe apenas canais institucionais públicos. Não cadastre CPF, "
+                    "endereço residencial ou telefone pessoal."
+                ),
+                "fields": ("canal_publico", "email_institucional"),
+            },
+        ),
+        (
+            "Situação e Datas",
+            {"fields": ("ativa", "criado_em", "atualizado_em")},
+        ),
+    )
+
+
+@admin.action(description="Sinalizar necessidade prioritária de assistência")
+def acao_marcar_assistencia_urgente(modeladmin, request, queryset):
+    atualizados = queryset.update(necessita_assistencia_urgente=True)
+    modeladmin.message_user(
+        request,
+        f"{atualizados} local(is) sinalizado(s) com necessidade de assistência.",
+        messages.SUCCESS,
+    )
+
+
+@admin.action(description="Remover sinalização de necessidade prioritária")
+def acao_desmarcar_assistencia_urgente(modeladmin, request, queryset):
+    atualizados = queryset.update(necessita_assistencia_urgente=False)
+    modeladmin.message_user(
+        request,
+        f"Sinalização removida de {atualizados} local(is).",
+        messages.INFO,
+    )
 
 
 @admin.register(LocalAtuacao)
@@ -42,6 +122,39 @@ class LocalAtuacaoAdmin(admin.ModelAdmin):
     )
     search_fields = ("nome", "bairro", "endereco_referencia")
     prepopulated_fields = {"slug": ("nome",)}
+    readonly_fields = ("criado_em", "atualizado_em")
+    actions = [acao_marcar_assistencia_urgente, acao_desmarcar_assistencia_urgente]
+    fieldsets = (
+        (
+            "Identificação do Ponto de Atuação",
+            {"fields": ("nome", "slug", "tipo", "concentracao_estimada")},
+        ),
+        (
+            "Localização Geográfica (Feira de Santana)",
+            {
+                "fields": (
+                    "bairro",
+                    "regiao",
+                    "endereco_referencia",
+                    ("latitude", "longitude"),
+                )
+            },
+        ),
+        (
+            "Mapeamento de Lacunas e Demanda",
+            {
+                "fields": (
+                    "necessita_assistencia_urgente",
+                    "turnos_desassistidos",
+                    "observacoes_publicas",
+                )
+            },
+        ),
+        (
+            "Situação e Datas",
+            {"fields": ("ativo", "criado_em", "atualizado_em")},
+        ),
+    )
 
 
 @admin.register(AgendaAcao)
@@ -55,6 +168,7 @@ class AgendaAcaoAdmin(admin.ModelAdmin):
         "turno",
         "horario_inicio",
         "tipo_alimentacao",
+        "refeicoes_estimadas",
         "ativa",
     )
     list_filter = (
@@ -73,6 +187,38 @@ class AgendaAcaoAdmin(admin.ModelAdmin):
         "itens_detalhe",
     )
     autocomplete_fields = ("entidade", "local")
+    readonly_fields = ("criado_em", "atualizado_em")
+    fieldsets = (
+        (
+            "Entidade e Local",
+            {"fields": ("entidade", "local")},
+        ),
+        (
+            "Recorrência, Dia e Turno",
+            {
+                "description": (
+                    "Para ações recorrentes semanais, escolha o Dia da Semana. "
+                    "Para ações pontuais, informe a Data Específica."
+                ),
+                "fields": ("frequencia", "dia_semana", "data_especifica", "turno"),
+            },
+        ),
+        (
+            "Horário e Alimentação",
+            {
+                "fields": (
+                    ("horario_inicio", "horario_fim"),
+                    "tipo_alimentacao",
+                    "refeicoes_estimadas",
+                    "itens_detalhe",
+                )
+            },
+        ),
+        (
+            "Situação e Datas",
+            {"fields": ("ativa", "criado_em", "atualizado_em")},
+        ),
+    )
 
     def save_model(self, request, obj, form, change):
         super().save_model(request, obj, form, change)
