@@ -1,0 +1,16 @@
+[tool.black]
+line-length = 88
+target-version = ["py313"]
+extend-exclude = '''
+/(
+  \.venv
+  | migrations
+  | staticfiles
+  | node_modules
+)/
+'''
+
+[tool.isort]
+profile = "black"
+line_length = 88
+skip_glob = [".venv/*", "*/migrations/*", "staticfiles/*", "node_modules/*"]

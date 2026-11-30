@@ -1,0 +1,32 @@
+# Python / Django
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Environment & Secrets
+.env
+*.local.env
+
+# Static & Media
+staticfiles/
+static/css/output.css
+media/
+
+# Node / Tailwind
+node_modules/
+
+# Databases
+*.sqlite3
+db.sqlite3
+
+# OS / IDE
+.DS_Store
+.vscode/
+.idea/

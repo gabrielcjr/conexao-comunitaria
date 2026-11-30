@@ -1,0 +1,14 @@
+{
+  "name": "conexao-comunitaria",
+  "version": "1.0.0",
+  "description": "Rede colaborativa de combate à insegurança alimentar em Feira de Santana - BA",
+  "private": true,
+  "scripts": {
+    "build:css": "npx @tailwindcss/cli -i ./static/css/input.css -o ./static/css/output.css --minify",
+    "dev:css": "npx @tailwindcss/cli -i ./static/css/input.css -o ./static/css/output.css --watch"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.3",
+    "tailwindcss": "^4.3.3"
+  }
+}
