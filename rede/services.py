@@ -7,12 +7,13 @@ Motor de regras de negócio da Conexão Comunitária:
   Cobertura Parcial / Alta Demanda, Região Desassistida).
 """
 
+import re
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, time, timedelta
 from typing import Iterable
 
-from django.db.models import Q, QuerySet
+from django.db.models import Max, Q, QuerySet
 from django.utils import timezone
 
 from rede.models import AgendaAcao, Entidade, LocalAtuacao
@@ -360,4 +361,337 @@ def construir_panorama_territorial(hoje: date | None = None) -> dict:
         "locais_sobrepostos_ids": locais_sobrepostos_ids,
         "contagem_status": contagem_status,
         "locais_precisando_apoio": precisam_apoio,
+    }
+
+
+NOMES_CURTOS_DIA = {
+    0: "Seg",
+    1: "Ter",
+    2: "Qua",
+    3: "Qui",
+    4: "Sex",
+    5: "Sáb",
+    6: "Dom",
+}
+
+FAIXAS_TURNO = {
+    "MANHA": "05h–11h59",
+    "TARDE": "12h–17h59",
+    "NOITE": "18h–22h59",
+    "MADRUGADA": "23h–04h59",
+}
+
+ROTULOS_CURTOS_TURNO = {
+    "MANHA": "Manhã",
+    "TARDE": "Tarde",
+    "NOITE": "Noite",
+    "MADRUGADA": "Madrugada",
+}
+
+ISO_WEEK_RE = re.compile(r"^(\d{4})-W(\d{1,2})$")
+
+
+def turno_atual_por_hora(hora_ref: time | None = None) -> str:
+    """Retorna o código do turno correspondente ao horário atual ou informado."""
+    hora = (hora_ref or timezone.localtime().time()).hour
+    if 5 <= hora < 12:
+        return AgendaAcao.Turno.MANHA
+    if 12 <= hora < 18:
+        return AgendaAcao.Turno.TARDE
+    if 18 <= hora < 23:
+        return AgendaAcao.Turno.NOITE
+    return AgendaAcao.Turno.MADRUGADA
+
+
+def resolver_inicio_semana(
+    semana_str: str | None = None, hoje: date | None = None
+) -> date:
+    """Resolve uma string ISO ('2026-W49' ou 'YYYY-MM-DD') para a segunda-feira da semana."""
+    ref = data_hoje_local(hoje)
+    segunda_padrao = ref - timedelta(days=ref.weekday())
+    texto = (semana_str or "").strip()
+    if not texto:
+        return segunda_padrao
+
+    match_iso = ISO_WEEK_RE.match(texto)
+    if match_iso:
+        ano, sem = int(match_iso.group(1)), int(match_iso.group(2))
+        try:
+            return date.fromisocalendar(ano, sem, 1)
+        except ValueError:
+            return segunda_padrao
+
+    try:
+        data_ref = date.fromisoformat(texto)
+        return data_ref - timedelta(days=data_ref.weekday())
+    except ValueError:
+        return segunda_padrao
+
+
+def formatar_codigo_semana_iso(segunda: date) -> str:
+    """Formata a segunda-feira de uma semana no padrão ISO 'YYYY-Www'."""
+    iso = segunda.isocalendar()
+    return f"{iso.year}-W{iso.week:02d}"
+
+
+def obter_ultima_atualizacao_rede():
+    """Retorna o timestamp mais recente de atualização entre agendas, locais e entidades."""
+    candidatos = [
+        AgendaAcao.objects.aggregate(m=Max("atualizado_em"))["m"],
+        LocalAtuacao.objects.aggregate(m=Max("atualizado_em"))["m"],
+        Entidade.objects.aggregate(m=Max("atualizado_em"))["m"],
+    ]
+    validos = [dt for dt in candidatos if dt is not None]
+    return max(validos) if validos else None
+
+
+def _filtrar_agendas_calendario(
+    agendas: list[AgendaAcao],
+    *,
+    filtros=None,
+    local_fixo: LocalAtuacao | None = None,
+    entidade_fixa: Entidade | None = None,
+) -> list[AgendaAcao]:
+    params = filtros or {}
+    local_id = local_fixo.id if local_fixo else None
+    if local_id is None:
+        raw_local = (params.get("local") or "").strip()
+        if raw_local.isdigit():
+            local_id = int(raw_local)
+
+    entidade_id = entidade_fixa.id if entidade_fixa else None
+    if entidade_id is None:
+        raw_entidade = (params.get("entidade") or "").strip()
+        if raw_entidade.isdigit():
+            entidade_id = int(raw_entidade)
+
+    regiao = (params.get("regiao") or "").strip()
+    tipo_local = (params.get("tipo_local") or "").strip()
+    turno = (params.get("turno") or "").strip()
+    unidades_saude = (params.get("unidades_saude") or "").strip() == "1"
+    sobreposicoes = (params.get("sobreposicoes") or "").strip() == "1"
+    busca = (params.get("q") or "").strip().lower()
+
+    resultado = []
+    for ag in agendas:
+        if local_id is not None and ag.local_id != local_id:
+            continue
+        if entidade_id is not None and ag.entidade_id != entidade_id:
+            continue
+        if regiao and ag.local.regiao != regiao:
+            continue
+        if tipo_local and ag.local.tipo != tipo_local:
+            continue
+        if turno and ag.turno != turno:
+            continue
+        if unidades_saude and not ag.local.eh_unidade_saude:
+            continue
+        if sobreposicoes and not getattr(ag, "em_sobreposicao", False):
+            continue
+        if busca:
+            alvo = (
+                f"{ag.entidade.nome} {ag.entidade.sigla} {ag.local.nome} "
+                f"{ag.local.bairro} {ag.itens_detalhe}"
+            ).lower()
+            if busca not in alvo:
+                continue
+        resultado.append(ag)
+    return resultado
+
+
+def montar_calendario_semanal(
+    *,
+    semana_str: str | None = None,
+    inicio_semana: date | None = None,
+    filtros=None,
+    local_fixo: LocalAtuacao | None = None,
+    entidade_fixa: Entidade | None = None,
+    hoje: date | None = None,
+    hora_agora: time | None = None,
+) -> dict:
+    """
+    Constrói a estrutura semanal (7 dias × 4 turnos e 7 dias × horários reais),
+    mesclando ações recorrentes semanais com ações pontuais daquela semana exata e
+    calculando sobreposições reais antes de aplicar filtros de visualização.
+    """
+    ref_hoje = data_hoje_local(hoje)
+    turno_agora = turno_atual_por_hora(hora_agora)
+
+    if inicio_semana is not None:
+        segunda = inicio_semana - timedelta(days=inicio_semana.weekday())
+    else:
+        segunda = resolver_inicio_semana(semana_str, hoje=ref_hoje)
+    domingo = segunda + timedelta(days=6)
+
+    agendas_semana = list(
+        AgendaAcao.objects.filter(
+            ativa=True,
+            entidade__ativa=True,
+            local__ativo=True,
+        )
+        .filter(
+            Q(frequencia=AgendaAcao.Frequencia.SEMANAL)
+            | Q(
+                frequencia=AgendaAcao.Frequencia.PONTUAL,
+                data_especifica__gte=segunda,
+                data_especifica__lte=domingo,
+            )
+        )
+        .select_related("entidade", "local")
+        .order_by("horario_inicio", "local__nome", "entidade__nome")
+    )
+
+    # Sobreposição calculada sobre todas as ações ativas da semana antes dos filtros
+    slots_semana: dict[tuple[int, str, int], list[AgendaAcao]] = defaultdict(list)
+    for ag in agendas_semana:
+        dia_eff = (
+            ag.data_especifica.weekday()
+            if ag.frequencia == AgendaAcao.Frequencia.PONTUAL and ag.data_especifica
+            else ag.dia_semana
+        )
+        if dia_eff is not None:
+            slots_semana[(ag.local_id, ag.turno, dia_eff)].append(ag)
+
+    ids_sobrepostos_semana: set[int] = set()
+    for grupo in slots_semana.values():
+        if len({a.entidade_id for a in grupo}) >= 2:
+            ids_sobrepostos_semana.update(a.id for a in grupo)
+
+    for ag in agendas_semana:
+        ag.em_sobreposicao = ag.id in ids_sobrepostos_semana
+        ag.eh_pontual = ag.frequencia == AgendaAcao.Frequencia.PONTUAL
+
+    filtradas = _filtrar_agendas_calendario(
+        agendas_semana,
+        filtros=filtros,
+        local_fixo=local_fixo,
+        entidade_fixa=entidade_fixa,
+    )
+
+    por_dia: dict[int, list[AgendaAcao]] = defaultdict(list)
+    por_celula_turno: dict[tuple[str, int], list[AgendaAcao]] = defaultdict(list)
+    por_celula_hora: dict[tuple[int, int], list[AgendaAcao]] = defaultdict(list)
+
+    for ag in filtradas:
+        dia_eff = (
+            ag.data_especifica.weekday()
+            if ag.eh_pontual and ag.data_especifica
+            else ag.dia_semana
+        )
+        if dia_eff is None:
+            continue
+        por_dia[dia_eff].append(ag)
+        por_celula_turno[(ag.turno, dia_eff)].append(ag)
+        if ag.horario_inicio is not None:
+            por_celula_hora[(ag.horario_inicio.hour, dia_eff)].append(ag)
+
+    dias_cabecalho = []
+    for dia_cod, dia_nome in AgendaAcao.DiaSemana.choices:
+        data_dia = segunda + timedelta(days=dia_cod)
+        acoes_dia = sorted(
+            por_dia.get(dia_cod, []),
+            key=lambda x: (x.horario_inicio, x.local.nome),
+        )
+        dias_cabecalho.append(
+            {
+                "dia_semana": dia_cod,
+                "nome_curto": NOMES_CURTOS_DIA[dia_cod],
+                "nome_completo": dia_nome,
+                "data": data_dia,
+                "eh_hoje": data_dia == ref_hoje,
+                "acoes_dia": acoes_dia,
+                "total_acoes": len(acoes_dia),
+            }
+        )
+
+    linhas_turnos = []
+    slots_cobertos = 0
+    for turno_cod, turno_nome in AgendaAcao.Turno.choices:
+        celulas = []
+        for dia_info in dias_cabecalho:
+            dia_cod = dia_info["dia_semana"]
+            data_dia = dia_info["data"]
+            acoes_cel = sorted(
+                por_celula_turno.get((turno_cod, dia_cod), []),
+                key=lambda x: (x.horario_inicio, x.local.nome),
+            )
+            if acoes_cel:
+                slots_cobertos += 1
+            celulas.append(
+                {
+                    "dia_semana": dia_cod,
+                    "dia_nome": dia_info["nome_completo"],
+                    "dia_curto": dia_info["nome_curto"],
+                    "data": data_dia,
+                    "eh_hoje": dia_info["eh_hoje"],
+                    "eh_agora": data_dia == ref_hoje and turno_cod == turno_agora,
+                    "acoes": acoes_cel,
+                    "livre": len(acoes_cel) == 0,
+                    "tem_sobreposicao": any(a.em_sobreposicao for a in acoes_cel),
+                }
+            )
+        linhas_turnos.append(
+            {
+                "turno_cod": turno_cod,
+                "turno_nome": turno_nome,
+                "turno_curto": ROTULOS_CURTOS_TURNO[turno_cod],
+                "faixa_horaria": FAIXAS_TURNO[turno_cod],
+                "celulas": celulas,
+            }
+        )
+
+    horas_distintas = sorted(
+        {ag.horario_inicio.hour for ag in filtradas if ag.horario_inicio is not None}
+    )
+    if not horas_distintas:
+        horas_distintas = [7, 12, 19, 20]
+
+    linhas_horarios = []
+    for hora_int in horas_distintas:
+        celulas_hora = []
+        for dia_info in dias_cabecalho:
+            dia_cod = dia_info["dia_semana"]
+            acoes_hora = sorted(
+                por_celula_hora.get((hora_int, dia_cod), []),
+                key=lambda x: (x.horario_inicio, x.local.nome),
+            )
+            celulas_hora.append(
+                {
+                    "dia_semana": dia_cod,
+                    "data": dia_info["data"],
+                    "eh_hoje": dia_info["eh_hoje"],
+                    "acoes": acoes_hora,
+                    "livre": len(acoes_hora) == 0,
+                    "tem_sobreposicao": any(a.em_sobreposicao for a in acoes_hora),
+                }
+            )
+        linhas_horarios.append(
+            {
+                "hora_rotulo": f"{hora_int:02d}:00",
+                "hora_int": hora_int,
+                "celulas": celulas_hora,
+            }
+        )
+
+    eh_semana_atual = segunda <= ref_hoje <= domingo
+    total_slots = 28
+
+    return {
+        "segunda": segunda,
+        "domingo": domingo,
+        "semana_iso": formatar_codigo_semana_iso(segunda),
+        "semana_anterior_iso": formatar_codigo_semana_iso(segunda - timedelta(days=7)),
+        "proxima_semana_iso": formatar_codigo_semana_iso(segunda + timedelta(days=7)),
+        "semana_hoje_iso": formatar_codigo_semana_iso(ref_hoje),
+        "eh_semana_atual": eh_semana_atual,
+        "dia_mobile_inicial": ref_hoje.weekday() if eh_semana_atual else 0,
+        "turno_agora": turno_agora,
+        "dias_cabecalho": dias_cabecalho,
+        "linhas_turnos": linhas_turnos,
+        "linhas_horarios": linhas_horarios,
+        "slots_cobertos": slots_cobertos,
+        "total_slots": total_slots,
+        "percentual_cobertura": round(slots_cobertos * 100 / total_slots),
+        "total_acoes_semana": len(filtradas),
+        "total_sobreposicoes_semana": sum(1 for ag in filtradas if ag.em_sobreposicao),
     }

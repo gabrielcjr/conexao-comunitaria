@@ -1,0 +1,253 @@
+<div class="space-y-5 print-area">
+  <!-- Cabeçalho apenas para Impressão -->
+  <div class="hidden print-only border-b border-stone-300 pb-3 mb-4">
+    <h2 class="text-xl font-extrabold">Conexão Comunitária · Feira de Santana — Agenda Semanal</h2>
+    <p class="text-xs">Semana de {{ calendario.segunda|date:"d/m/Y" }} a {{ calendario.domingo|date:"d/m/Y" }} · {{ calendario.total_acoes_semana }} ações registradas</p>
+  </div>
+
+  <!-- Barra de Navegação Semanal e Exportação -->
+  <div class="rounded-2xl bg-white border border-stone-200 p-4 shadow-2xs flex flex-col xl:flex-row xl:items-center justify-between gap-4 no-print">
+    <div class="flex flex-wrap items-center gap-2">
+      <a href="?semana={{ calendario.semana_anterior_iso }}{% if qs_sem_semana %}&{{ qs_sem_semana }}{% endif %}"
+         hx-get="{% url 'rede:calendario' %}?semana={{ calendario.semana_anterior_iso }}{% if qs_sem_semana %}&{{ qs_sem_semana }}{% endif %}"
+         hx-target="#container-calendario"
+         hx-push-url="true"
+         aria-label="Semana anterior"
+         class="rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-bold text-stone-700 hover:bg-stone-100">
+        &larr; Anterior
+      </a>
+      <a href="?semana={{ calendario.semana_hoje_iso }}{% if qs_sem_semana %}&{{ qs_sem_semana }}{% endif %}"
+         hx-get="{% url 'rede:calendario' %}?semana={{ calendario.semana_hoje_iso }}{% if qs_sem_semana %}&{{ qs_sem_semana }}{% endif %}"
+         hx-target="#container-calendario"
+         hx-push-url="true"
+         class="rounded-xl px-3.5 py-2 text-xs font-bold {% if calendario.eh_semana_atual %}bg-amber-600 text-white{% else %}border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100{% endif %}">
+        Hoje
+      </a>
+      <a href="?semana={{ calendario.proxima_semana_iso }}{% if qs_sem_semana %}&{{ qs_sem_semana }}{% endif %}"
+         hx-get="{% url 'rede:calendario' %}?semana={{ calendario.proxima_semana_iso }}{% if qs_sem_semana %}&{{ qs_sem_semana }}{% endif %}"
+         hx-target="#container-calendario"
+         hx-push-url="true"
+         aria-label="Próxima semana"
+         class="rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-bold text-stone-700 hover:bg-stone-100">
+        Próxima &rarr;
+      </a>
+      <div class="ml-1 sm:ml-2">
+        <p class="text-sm font-extrabold text-stone-900">
+          {{ calendario.segunda|date:"d/m" }} a {{ calendario.domingo|date:"d/m/Y" }}
+        </p>
+        <p class="text-[11px] text-stone-500">
+          {{ calendario.total_acoes_semana }} ação(ões) · {{ calendario.slots_cobertos }}/{{ calendario.total_slots }} turnos com cobertura ({{ calendario.percentual_cobertura }}%)
+        </p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <!-- Alternador Turnos vs Horário Real -->
+      <div class="inline-flex rounded-xl bg-stone-100 p-1 text-xs font-bold">
+        <a href="?modo=turnos{% if qs_sem_modo %}&{{ qs_sem_modo }}{% endif %}"
+           hx-get="{% url 'rede:calendario' %}?modo=turnos{% if qs_sem_modo %}&{{ qs_sem_modo }}{% endif %}"
+           hx-target="#container-calendario"
+           hx-push-url="true"
+           class="rounded-lg px-3 py-1.5 {% if modo == 'turnos' %}bg-white text-stone-900 shadow-2xs{% else %}text-stone-600{% endif %}">
+          Por Turnos
+        </a>
+        <a href="?modo=horarios{% if qs_sem_modo %}&{{ qs_sem_modo }}{% endif %}"
+           hx-get="{% url 'rede:calendario' %}?modo=horarios{% if qs_sem_modo %}&{{ qs_sem_modo }}{% endif %}"
+           hx-target="#container-calendario"
+           hx-push-url="true"
+           class="rounded-lg px-3 py-1.5 {% if modo == 'horarios' %}bg-white text-stone-900 shadow-2xs{% else %}text-stone-600{% endif %}">
+          Horário Real
+        </a>
+      </div>
+
+      <a href="{% url 'rede:ical_geral' %}{% if qs_ical %}?{{ qs_ical }}{% endif %}"
+         class="rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-bold text-stone-700 hover:border-amber-400 hover:text-amber-800">
+        📆 Exportar .ics
+      </a>
+      <a href="{{ whatsapp_url }}" target="_blank" rel="noopener"
+         class="rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100">
+        💬 WhatsApp
+      </a>
+      <button type="button" onclick="window.print()"
+              class="rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-bold text-stone-700 hover:bg-stone-100 cursor-pointer">
+        🖨️ Imprimir
+      </button>
+    </div>
+  </div>
+
+  <!-- Legenda acessível (ícone + cor + texto) -->
+  <div class="flex flex-wrap items-center gap-3 text-xs font-semibold px-1">
+    <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-emerald-900">
+      <span aria-hidden="true">●</span> Regular (1 entidade)
+    </span>
+    <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-300 px-3 py-1 text-amber-900">
+      <span aria-hidden="true">⚠</span> Sobreposição (+1 entidade no turno)
+    </span>
+    <span class="inline-flex items-center gap-1.5 rounded-full bg-sky-50 border border-dashed border-sky-300 px-3 py-1 text-sky-900">
+      <span aria-hidden="true">★</span> Ação Pontual (data específica)
+    </span>
+    <span class="inline-flex items-center gap-1.5 rounded-full bg-stone-100 border border-dashed border-stone-300 px-3 py-1 text-stone-600">
+      <span aria-hidden="true">○</span> Turno livre
+    </span>
+  </div>
+
+  <!-- Visão Desktop: Grade 7 dias × Turnos (ou Horários Reais) -->
+  <div class="hidden md:block rounded-3xl bg-white border border-stone-200 shadow-xs overflow-x-auto print-area">
+    <table class="w-full min-w-[920px] border-collapse text-left text-xs">
+      <thead>
+        <tr class="bg-stone-50 border-b border-stone-200">
+          <th class="py-3.5 px-3 font-extrabold text-stone-600 uppercase tracking-wider w-36">
+            {% if modo == 'horarios' %}Horário{% else %}Turno{% endif %}
+          </th>
+          {% for dia in calendario.dias_cabecalho %}
+            <th class="py-3 px-2 border-l border-stone-100 {% if dia.eh_hoje %}bg-amber-50/80{% endif %}">
+              <div class="flex items-center justify-between gap-1">
+                <span class="font-extrabold text-stone-900">{{ dia.nome_curto }}</span>
+                {% if dia.eh_hoje %}
+                  <span class="rounded-full bg-amber-600 px-2 py-0.5 text-[10px] font-extrabold text-white">Hoje</span>
+                {% endif %}
+              </div>
+              <span class="block text-[11px] font-medium text-stone-500 mt-0.5">{{ dia.data|date:"d/m" }}</span>
+            </th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-stone-200">
+        {% if modo == 'horarios' %}
+          {% for linha in calendario.linhas_horarios %}
+            <tr>
+              <th scope="row" class="py-3 px-3 align-top bg-stone-50/70 font-extrabold text-stone-800 whitespace-nowrap">
+                {{ linha.hora_rotulo }}
+              </th>
+              {% for cel in linha.celulas %}
+                <td class="p-1.5 align-top border-l border-stone-100 min-w-[120px] {% if cel.eh_hoje %}bg-amber-50/25{% endif %}">
+                  {% if cel.livre %}
+                    <div class="rounded-xl border border-dashed border-stone-200 bg-stone-50/40 px-2 py-3 text-center text-[11px] text-stone-400">
+                      —
+                    </div>
+                  {% else %}
+                    <div class="space-y-1.5">
+                      {% for ag in cel.acoes %}
+                        <button type="button"
+                                hx-get="{% url 'rede:detalhe_acao_modal' ag.id %}"
+                                hx-target="#modal-acao-conteudo"
+                                class="w-full text-left rounded-xl border p-2 transition hover:shadow-xs cursor-pointer {% if ag.em_sobreposicao %}border-amber-300 bg-amber-50 text-amber-950{% elif ag.eh_pontual %}border-dashed border-sky-300 bg-sky-50 text-sky-950{% else %}border-emerald-200 bg-emerald-50/80 text-emerald-950{% endif %}">
+                          <div class="flex items-center justify-between gap-1 text-[10px] font-extrabold">
+                            <span>{{ ag.resumo_horario }}</span>
+                            {% if ag.em_sobreposicao %}<span title="Sobreposição">⚠</span>{% elif ag.eh_pontual %}<span title="Pontual">★</span>{% endif %}
+                          </div>
+                          <p class="font-extrabold leading-tight mt-0.5 truncate">{{ ag.entidade.sigla|default:ag.entidade.nome }}</p>
+                          <p class="text-[11px] opacity-85 truncate">{{ ag.local.nome }}</p>
+                        </button>
+                      {% endfor %}
+                    </div>
+                  {% endif %}
+                </td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        {% else %}
+          {% for linha in calendario.linhas_turnos %}
+            <tr>
+              <th scope="row" class="py-3.5 px-3 align-top bg-stone-50/70">
+                <span class="block font-extrabold text-stone-900">{{ linha.turno_curto }}</span>
+                <span class="block text-[10px] font-medium text-stone-500 mt-0.5">{{ linha.faixa_horaria }}</span>
+              </th>
+              {% for cel in linha.celulas %}
+                <td class="p-1.5 align-top border-l border-stone-100 min-w-[125px] {% if cel.eh_agora %}ring-2 ring-inset ring-amber-500 bg-amber-50/50{% elif cel.eh_hoje %}bg-amber-50/20{% endif %}">
+                  {% if cel.eh_agora %}
+                    <span class="inline-block mb-1 rounded bg-amber-600 px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-white">Agora</span>
+                  {% endif %}
+                  {% if cel.livre %}
+                    <div class="rounded-xl border border-dashed border-stone-200 bg-stone-50/50 px-2 py-4 text-center text-[11px] text-stone-400">
+                      ○ Turno livre
+                    </div>
+                  {% else %}
+                    <div class="space-y-1.5">
+                      {% for ag in cel.acoes %}
+                        <button type="button"
+                                hx-get="{% url 'rede:detalhe_acao_modal' ag.id %}"
+                                hx-target="#modal-acao-conteudo"
+                                class="w-full text-left rounded-xl border p-2 transition hover:shadow-xs cursor-pointer {% if ag.em_sobreposicao %}border-amber-300 bg-amber-50 text-amber-950{% elif ag.eh_pontual %}border-dashed border-sky-300 bg-sky-50 text-sky-950{% else %}border-emerald-200 bg-emerald-50/80 text-emerald-950{% endif %}">
+                          <div class="flex items-center justify-between gap-1 text-[10px] font-extrabold">
+                            <span>{{ ag.resumo_horario }}</span>
+                            {% if ag.em_sobreposicao %}<span title="Sobreposição">⚠</span>{% elif ag.eh_pontual %}<span title="Ação pontual">★</span>{% endif %}
+                          </div>
+                          <p class="font-extrabold leading-tight mt-0.5 truncate">{{ ag.entidade.sigla|default:ag.entidade.nome }}</p>
+                          <p class="text-[11px] opacity-85 truncate">{{ ag.local.nome }}</p>
+                          <p class="text-[10px] opacity-75 truncate">{{ ag.get_tipo_alimentacao_display }}</p>
+                        </button>
+                      {% endfor %}
+                    </div>
+                  {% endif %}
+                </td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Visão Mobile: Abas deslizáveis Seg..Dom + Turnos empilhados -->
+  <div class="md:hidden space-y-4 no-print">
+    <div class="flex items-center gap-1.5 overflow-x-auto pb-1" role="tablist" aria-label="Dias da semana">
+      {% for dia in calendario.dias_cabecalho %}
+        <button type="button"
+                role="tab"
+                data-dia-aba="{{ dia.dia_semana }}"
+                aria-selected="{% if dia.dia_semana == calendario.dia_mobile_inicial %}true{% else %}false{% endif %}"
+                onclick="window.selecionarDiaMobile({{ dia.dia_semana }})"
+                class="shrink-0 rounded-xl px-3.5 py-2 text-xs font-bold {% if dia.dia_semana == calendario.dia_mobile_inicial %}bg-amber-600 text-white shadow-2xs{% else %}bg-stone-100 text-stone-700{% endif %}">
+          {{ dia.nome_curto }} {{ dia.data|date:"d/m" }}
+          <span class="ml-1 opacity-80">({{ dia.total_acoes }})</span>
+        </button>
+      {% endfor %}
+    </div>
+
+    {% for dia in calendario.dias_cabecalho %}
+      <div data-dia-painel="{{ dia.dia_semana }}"
+           class="space-y-3 {% if dia.dia_semana != calendario.dia_mobile_inicial %}hidden{% endif %}">
+        {% for linha in calendario.linhas_turnos %}
+          {% for cel in linha.celulas %}
+            {% if cel.dia_semana == dia.dia_semana %}
+              <div class="rounded-2xl bg-white border {% if cel.eh_agora %}border-amber-500 ring-1 ring-amber-400{% else %}border-stone-200{% endif %} p-4">
+                <div class="flex items-center justify-between gap-2 mb-2.5">
+                  <div>
+                    <span class="text-sm font-extrabold text-stone-900">{{ linha.turno_curto }}</span>
+                    <span class="text-xs text-stone-500 ml-1.5">{{ linha.faixa_horaria }}</span>
+                  </div>
+                  {% if cel.eh_agora %}
+                    <span class="rounded-full bg-amber-600 px-2.5 py-0.5 text-[10px] font-extrabold text-white">Agora</span>
+                  {% endif %}
+                </div>
+
+                {% if cel.livre %}
+                  <p class="rounded-xl border border-dashed border-stone-200 bg-stone-50 px-3 py-2.5 text-xs text-stone-500 text-center">
+                    ○ Turno livre — nenhuma entidade agendada
+                  </p>
+                {% else %}
+                  <div class="space-y-2">
+                    {% for ag in cel.acoes %}
+                      <button type="button"
+                              hx-get="{% url 'rede:detalhe_acao_modal' ag.id %}"
+                              hx-target="#modal-acao-conteudo"
+                              class="w-full text-left rounded-xl border p-3 cursor-pointer {% if ag.em_sobreposicao %}border-amber-300 bg-amber-50{% elif ag.eh_pontual %}border-dashed border-sky-300 bg-sky-50{% else %}border-emerald-200 bg-emerald-50/70{% endif %}">
+                        <div class="flex items-center justify-between text-xs font-extrabold">
+                          <span>{{ ag.resumo_horario }} · {{ ag.get_tipo_alimentacao_display }}</span>
+                          {% if ag.em_sobreposicao %}<span>⚠ Sobreposição</span>{% elif ag.eh_pontual %}<span>★ Pontual</span>{% endif %}
+                        </div>
+                        <p class="text-sm font-extrabold text-stone-900 mt-1">{{ ag.entidade.nome }}</p>
+                        <p class="text-xs text-stone-600">{{ ag.local.nome }} ({{ ag.local.bairro }})</p>
+                      </button>
+                    {% endfor %}
+                  </div>
+                {% endif %}
+              </div>
+            {% endif %}
+          {% endfor %}
+        {% endfor %}
+      </div>
+    {% endfor %}
+  </div>
+</div>

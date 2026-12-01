@@ -1,0 +1,54 @@
+<div class="p-6 space-y-4">
+  <div class="flex items-start justify-between gap-3">
+    <div>
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="rounded-full px-2.5 py-0.5 text-xs font-bold {% if acao.em_sobreposicao %}bg-amber-100 text-amber-900 border border-amber-300{% elif acao.frequencia == 'PONTUAL' %}bg-sky-100 text-sky-900 border border-sky-200{% else %}bg-emerald-100 text-emerald-800 border border-emerald-200{% endif %}">
+          {% if acao.em_sobreposicao %}⚠ Sobreposição de Turno{% elif acao.frequencia == 'PONTUAL' %}★ Ação Pontual{% else %}● Ação Regular{% endif %}
+        </span>
+        <span class="text-xs font-bold text-stone-500">{{ acao.get_turno_display }}</span>
+      </div>
+      <h2 id="modal-acao-titulo" class="mt-2 text-xl font-extrabold text-stone-900">
+        {{ acao.entidade.nome }}
+      </h2>
+    </div>
+    <button type="button" onclick="window.fecharModalAcao()" aria-label="Fechar janela"
+            class="rounded-xl border border-stone-200 px-2.5 py-1 text-xs font-bold text-stone-500 hover:bg-stone-100 cursor-pointer">
+      ✕
+    </button>
+  </div>
+
+  <div class="rounded-2xl bg-stone-50 border border-stone-200 p-4 space-y-2 text-xs text-stone-700">
+    <p><strong>Local:</strong> {{ acao.local.nome }} ({{ acao.local.get_tipo_display }} · {{ acao.local.bairro }})</p>
+    <p><strong>Quando:</strong> {{ acao.resumo_quando }} · <strong>Horário:</strong> {{ acao.resumo_horario }}</p>
+    <p><strong>Alimento:</strong> {{ acao.get_tipo_alimentacao_display }} (~{{ acao.refeicoes_estimadas }} porções)</p>
+    {% if acao.itens_detalhe %}
+      <p><strong>Observação:</strong> {{ acao.itens_detalhe }}</p>
+    {% endif %}
+  </div>
+
+  {% if concorrentes %}
+    <div class="rounded-2xl bg-amber-50 border border-amber-300 p-4 text-xs text-amber-950">
+      <p class="font-extrabold">⚠ Cooperação: Outra(s) entidade(s) neste mesmo local e turno:</p>
+      <ul class="mt-1 list-disc list-inside">
+        {% for outra in concorrentes %}
+          <li><strong>{{ outra.entidade.nome }}</strong> ({{ outra.resumo_horario }} · {{ outra.get_tipo_alimentacao_display }})</li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+
+  <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-stone-100">
+    <div class="flex flex-wrap gap-2">
+      <a href="{% url 'rede:detalhe_entidade' acao.entidade.slug %}" class="rounded-xl bg-stone-100 px-3.5 py-2 text-xs font-bold text-stone-800 hover:bg-amber-100">
+        Ver Entidade
+      </a>
+      <a href="{% url 'rede:detalhe_local' acao.local.slug %}" class="rounded-xl bg-stone-100 px-3.5 py-2 text-xs font-bold text-stone-800 hover:bg-amber-100">
+        Turnos do Local
+      </a>
+    </div>
+    <a href="{{ whatsapp_url }}" target="_blank" rel="noopener"
+       class="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700">
+      💬 Compartilhar no WhatsApp
+    </a>
+  </div>
+</div>

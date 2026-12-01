@@ -1,14 +1,21 @@
 """Views públicas e API de mapeamento da Conexão Comunitária (Feira de Santana - BA)."""
 
 from collections import defaultdict
+from urllib.parse import urlencode
 
 from django.conf import settings
 from django.db import connection
 from django.db.models import Count, Q
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, render
+from django.utils import timezone
 from django.views.decorators.http import require_GET
 
+from rede.ical import (
+    gerar_conteudo_ical,
+    gerar_texto_whatsapp_acao,
+    gerar_url_whatsapp_semana,
+)
 from rede.models import AgendaAcao, Entidade, LocalAtuacao
 from rede.services import (
     META_STATUS_COBERTURA,
@@ -16,6 +23,8 @@ from rede.services import (
     buscar_agendas_vigentes,
     construir_panorama_territorial,
     mapear_sobreposicoes_vigentes,
+    montar_calendario_semanal,
+    turno_atual_por_hora,
 )
 
 
@@ -56,9 +65,19 @@ def _filtrar_locais_enriquecidos(
     entidade_filtro = (params.get("entidade") or "").strip()
     unidades_saude = (params.get("unidades_saude") or "").strip() == "1"
     busca = (params.get("q") or "").strip().lower()
+    atalho = (params.get("atalho") or "").strip()
 
     dia_int = int(dia_filtro) if dia_filtro.isdigit() else None
     entidade_int = int(entidade_filtro) if entidade_filtro.isdigit() else None
+
+    if atalho == "agora":
+        dia_int = timezone.localdate().weekday()
+        turno_filtro = turno_atual_por_hora()
+    elif atalho == "hoje_noite":
+        dia_int = timezone.localdate().weekday()
+        turno_filtro = AgendaAcao.Turno.NOITE
+    elif atalho == "hoje":
+        dia_int = timezone.localdate().weekday()
 
     filtrados = []
     for loc in locais:
@@ -346,11 +365,23 @@ def detalhe_entidade(request, slug: str):
     locais_atendidos = sorted(
         {ag.local for ag in agendas_entidade}, key=lambda loc: loc.nome
     )
+    calendario = montar_calendario_semanal(
+        semana_str=request.GET.get("semana"),
+        entidade_fixa=entidade,
+    )
+    url_entidade = request.build_absolute_uri()
+    whatsapp_url = gerar_url_whatsapp_semana(
+        f"Agenda da entidade {entidade.nome}",
+        len(agendas_entidade),
+        url_entidade,
+    )
 
     context = {
         "entidade": entidade,
         "agendas": agendas_entidade,
         "locais_atendidos": locais_atendidos,
+        "calendario": calendario,
+        "whatsapp_url": whatsapp_url,
     }
     return render(request, "rede/detalhe_entidade.html", context)
 
@@ -364,6 +395,15 @@ def detalhe_local(request, slug: str):
     )
 
     acoes_local = getattr(local_enriquecido, "agendas_vigentes_lista", [])
+    calendario = montar_calendario_semanal(
+        semana_str=request.GET.get("semana"),
+        local_fixo=local_enriquecido,
+    )
+    whatsapp_url = gerar_url_whatsapp_semana(
+        f"Cobertura em {local.nome} ({local.bairro})",
+        calendario["total_acoes_semana"],
+        request.build_absolute_uri(),
+    )
 
     # Constrói matriz visual Turno x Dia da Semana para mostrar vagas livres vs ocupadas
     matriz_turnos = []
@@ -397,10 +437,300 @@ def detalhe_local(request, slug: str):
         "local": local_enriquecido,
         "acoes": acoes_local,
         "matriz_turnos": matriz_turnos,
+        "calendario": calendario,
+        "whatsapp_url": whatsapp_url,
         "dias_semana": AgendaAcao.DiaSemana.choices,
         "local_mapa_json": _serializar_local_mapa(local_enriquecido),
     }
     return render(request, "rede/detalhe_local.html", context)
+
+
+def _montar_querystring_sem(params, ignorar: tuple[str, ...]) -> str:
+    pares = []
+    for k, v in params.items():
+        if k in ignorar or not str(v).strip():
+            continue
+        pares.append((k, v))
+    return urlencode(pares)
+
+
+@require_GET
+def calendario_semanal(request):
+    modo = (request.GET.get("modo") or "turnos").strip()
+    if modo not in {"turnos", "horarios"}:
+        modo = "turnos"
+
+    calendario = montar_calendario_semanal(
+        semana_str=request.GET.get("semana"),
+        filtros=request.GET,
+    )
+    qs_sem_semana = _montar_querystring_sem(request.GET, ("semana",))
+    qs_sem_modo = _montar_querystring_sem(request.GET, ("modo",))
+    qs_ical = _montar_querystring_sem(request.GET, ("semana", "modo"))
+
+    whatsapp_url = gerar_url_whatsapp_semana(
+        f"Calendário Semanal ({calendario['segunda'].strftime('%d/%m')} a {calendario['domingo'].strftime('%d/%m')})",
+        calendario["total_acoes_semana"],
+        request.build_absolute_uri(),
+    )
+
+    context = {
+        "calendario": calendario,
+        "modo": modo,
+        "qs_sem_semana": qs_sem_semana,
+        "qs_sem_modo": qs_sem_modo,
+        "qs_ical": qs_ical,
+        "whatsapp_url": whatsapp_url,
+        "turnos": AgendaAcao.Turno.choices,
+        "regioes": LocalAtuacao.Regiao.choices,
+        "tipos_local": LocalAtuacao.TipoLocal.choices,
+        "entidades": Entidade.objects.filter(ativa=True).order_by("nome"),
+        "locais": LocalAtuacao.objects.filter(ativo=True).order_by("nome"),
+        "filtros": request.GET,
+    }
+    if request.htmx and request.headers.get("HX-Target") == "container-calendario":
+        return render(request, "rede/partials/grade_calendario.html", context)
+    return render(request, "rede/calendario.html", context)
+
+
+@require_GET
+def detalhe_acao_modal(request, pk: int):
+    ag = get_object_or_404(
+        AgendaAcao.objects.select_related("entidade", "local"),
+        pk=pk,
+        ativa=True,
+        entidade__ativa=True,
+        local__ativo=True,
+    )
+    agendas_todas = list(buscar_agendas_vigentes())
+    _, sobrepostas_ids, _ = mapear_sobreposicoes_vigentes(agendas_todas)
+    ag.em_sobreposicao = ag.id in sobrepostas_ids
+
+    concorrentes = [
+        outra
+        for outra in agendas_todas
+        if outra.local_id == ag.local_id
+        and outra.turno == ag.turno
+        and outra.dia_semana == ag.dia_semana
+        and outra.entidade_id != ag.entidade_id
+    ]
+
+    return render(
+        request,
+        "rede/partials/modal_acao.html",
+        {
+            "acao": ag,
+            "concorrentes": concorrentes,
+            "whatsapp_url": gerar_texto_whatsapp_acao(ag),
+        },
+    )
+
+
+def _filtrar_agendas_ical(request):
+    qs = buscar_agendas_vigentes().order_by("dia_semana", "horario_inicio")
+    regiao = (request.GET.get("regiao") or "").strip()
+    tipo_local = (request.GET.get("tipo_local") or "").strip()
+    turno = (request.GET.get("turno") or "").strip()
+    entidade = (request.GET.get("entidade") or "").strip()
+    local = (request.GET.get("local") or "").strip()
+    unidades_saude = (request.GET.get("unidades_saude") or "").strip() == "1"
+
+    if regiao:
+        qs = qs.filter(local__regiao=regiao)
+    if tipo_local:
+        qs = qs.filter(local__tipo=tipo_local)
+    if turno:
+        qs = qs.filter(turno=turno)
+    if entidade.isdigit():
+        qs = qs.filter(entidade_id=int(entidade))
+    if local.isdigit():
+        qs = qs.filter(local_id=int(local))
+    if unidades_saude:
+        qs = qs.filter(
+            local__tipo__in=[
+                LocalAtuacao.TipoLocal.UPA,
+                LocalAtuacao.TipoLocal.HOSPITAL,
+            ]
+        )
+    return list(qs)
+
+
+@require_GET
+def ical_geral(request):
+    agendas = _filtrar_agendas_ical(request)
+    conteudo = gerar_conteudo_ical(
+        agendas,
+        nome_calendario="Conexão Comunitária — Feira de Santana",
+    )
+    resp = HttpResponse(conteudo, content_type="text/calendar; charset=utf-8")
+    resp["Content-Disposition"] = 'attachment; filename="conexao-comunitaria-feira.ics"'
+    return resp
+
+
+@require_GET
+def ical_entidade(request, slug: str):
+    entidade = get_object_or_404(Entidade, slug=slug, ativa=True)
+    agendas = list(
+        buscar_agendas_vigentes()
+        .filter(entidade=entidade)
+        .order_by("dia_semana", "horario_inicio")
+    )
+    conteudo = gerar_conteudo_ical(
+        agendas,
+        nome_calendario=f"{entidade.nome} — Conexão Comunitária",
+    )
+    resp = HttpResponse(conteudo, content_type="text/calendar; charset=utf-8")
+    resp["Content-Disposition"] = f'attachment; filename="agenda-{entidade.slug}.ics"'
+    return resp
+
+
+@require_GET
+def ical_local(request, slug: str):
+    local = get_object_or_404(LocalAtuacao, slug=slug, ativo=True)
+    agendas = list(
+        buscar_agendas_vigentes()
+        .filter(local=local)
+        .order_by("dia_semana", "horario_inicio")
+    )
+    conteudo = gerar_conteudo_ical(
+        agendas,
+        nome_calendario=f"{local.nome} — Conexão Comunitária",
+    )
+    resp = HttpResponse(conteudo, content_type="text/calendar; charset=utf-8")
+    resp["Content-Disposition"] = f'attachment; filename="local-{local.slug}.ics"'
+    return resp
+
+
+@require_GET
+def busca_global(request):
+    termo = (request.GET.get("q") or "").strip()
+    entidades = []
+    locais = []
+    agendas = []
+
+    if termo:
+        termo_lower = termo.lower()
+        entidades = list(
+            Entidade.objects.filter(ativa=True)
+            .filter(
+                Q(nome__icontains=termo)
+                | Q(sigla__icontains=termo)
+                | Q(itens_fornecidos__icontains=termo)
+                | Q(bairro_base__icontains=termo)
+            )
+            .order_by("nome")[:20]
+        )
+        panorama = construir_panorama_territorial()
+        locais = [
+            loc
+            for loc in panorama["locais"]
+            if termo_lower
+            in f"{loc.nome} {loc.bairro} {loc.endereco_referencia} {loc.get_regiao_display()}".lower()
+        ][:20]
+        agendas = [
+            ag
+            for ag in panorama["agendas"]
+            if termo_lower
+            in f"{ag.entidade.nome} {ag.local.nome} {ag.local.bairro} {ag.itens_detalhe} {ag.get_tipo_alimentacao_display()}".lower()
+        ][:25]
+
+    return render(
+        request,
+        "rede/busca.html",
+        {
+            "termo": termo,
+            "entidades": entidades,
+            "locais": locais,
+            "agendas": agendas,
+            "total_resultados": len(entidades) + len(locais) + len(agendas),
+        },
+    )
+
+
+@require_GET
+def pwa_manifest(request):
+    manifesto = {
+        "name": "Conexão Comunitária · Feira de Santana",
+        "short_name": "Conexão FSA",
+        "description": (
+            "Rede colaborativa de entidades e voluntários no combate à insegurança "
+            "alimentar em Feira de Santana - BA."
+        ),
+        "start_url": "/agendas/calendario/",
+        "scope": "/",
+        "display": "standalone",
+        "background_color": "#fafaf9",
+        "theme_color": "#d97706",
+        "lang": "pt-BR",
+        "icons": [
+            {
+                "src": "/static/img/icon.svg",
+                "sizes": "any",
+                "type": "image/svg+xml",
+                "purpose": "any maskable",
+            }
+        ],
+    }
+    return JsonResponse(
+        manifesto,
+        content_type="application/manifest+json; charset=utf-8",
+    )
+
+
+@require_GET
+def pwa_service_worker(request):
+    js = """
+const CACHE_NAME = "conexao-fsa-public-v1";
+const PUBLIC_SHELL = [
+  "/",
+  "/agendas/",
+  "/agendas/calendario/",
+  "/mapa/",
+  "/entidades/",
+  "/static/css/output.css",
+  "/static/js/mapa_publico.js",
+  "/static/img/icon.svg"
+];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(PUBLIC_SHELL)).catch(() => null)
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    )
+  );
+  self.clients.claim();
+});
+
+self.addEventListener("fetch", (event) => {
+  const req = event.request;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith("/painel/") || url.pathname.startsWith("/admin/")) return;
+
+  event.respondWith(
+    fetch(req)
+      .then((resp) => {
+        if (resp && resp.ok && resp.type === "basic") {
+          const clone = resp.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
+        }
+        return resp;
+      })
+      .catch(() => caches.match(req))
+  );
+});
+""".strip()
+    resp = HttpResponse(js, content_type="application/javascript; charset=utf-8")
+    resp["Service-Worker-Allowed"] = "/"
+    return resp
 
 
 @require_GET

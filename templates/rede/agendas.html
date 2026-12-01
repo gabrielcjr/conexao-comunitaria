@@ -14,9 +14,22 @@
           Consulte onde cada entidade atua em Feira de Santana para somar esforços sem concentrar atendimentos no mesmo turno.
         </p>
       </div>
-      <a href="{% url 'rede:mapa' %}" class="text-xs font-bold text-emerald-700 hover:text-emerald-900">
-        Ver no mapa interativo &rarr;
-      </a>
+      <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+        <div class="inline-flex rounded-2xl bg-stone-200/70 p-1">
+          <a href="{% url 'rede:calendario' %}" class="rounded-xl px-3.5 py-2 text-stone-600 hover:text-stone-900">
+            📅 Calendário Semanal
+          </a>
+          <a href="{% url 'rede:agendas' %}" class="rounded-xl bg-white px-3.5 py-2 text-stone-900 shadow-2xs">
+            📋 Lista por Dia
+          </a>
+        </div>
+        <a href="{% url 'rede:ical_geral' %}" class="rounded-xl border border-stone-300 bg-white px-3 py-2 text-stone-700 hover:border-amber-400">
+          📆 .ics
+        </a>
+        <a href="{% url 'rede:mapa' %}" class="rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-emerald-800 hover:bg-emerald-100">
+          🗺️ Mapa
+        </a>
+      </div>
     </div>
 
     <!-- Filtros com HTMX -->

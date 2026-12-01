@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+
+{% block title %}Calendário Semanal · Conexão Comunitária{% endblock %}
+
+{% block content %}
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-6 no-print">
+      <div>
+        <span class="text-xs font-bold uppercase tracking-wider text-amber-700">Organização Semanal · Feira de Santana</span>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-stone-900 mt-1">
+          Calendário Semanal da Rede Solidária
+        </h1>
+        <p class="text-sm text-stone-600 mt-1">
+          Visualize em uma única semana as ações recorrentes e pontuais, identifique turnos livres e evite sobreposições.
+        </p>
+      </div>
+
+      <!-- Alternador Calendário | Lista | Mapa -->
+      <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+        <div class="inline-flex rounded-2xl bg-stone-200/70 p-1">
+          <a href="{% url 'rede:calendario' %}" class="rounded-xl bg-white px-3.5 py-2 text-stone-900 shadow-2xs">
+            📅 Calendário Semanal
+          </a>
+          <a href="{% url 'rede:agendas' %}" class="rounded-xl px-3.5 py-2 text-stone-600 hover:text-stone-900">
+            📋 Lista por Dia
+          </a>
+        </div>
+        <a href="{% url 'rede:mapa' %}" class="rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-emerald-800 hover:bg-emerald-100">
+          🗺️ Mapa Territorial
+        </a>
+      </div>
+    </div>
+
+    <!-- Filtros -->
+    <form id="form-filtros-calendario" method="get" action="{% url 'rede:calendario' %}"
+          hx-get="{% url 'rede:calendario' %}"
+          hx-target="#container-calendario"
+          hx-push-url="true"
+          hx-trigger="change, submit"
+          class="no-print rounded-2xl bg-white border border-stone-200 p-4 sm:p-5 shadow-xs mb-6">
+      <input type="hidden" name="semana" value="{{ calendario.semana_iso }}">
+      <input type="hidden" name="modo" value="{{ modo }}">
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div>
+          <label for="cal-filtro-regiao" class="block text-xs font-bold text-stone-600 mb-1">Região</label>
+          <select id="cal-filtro-regiao" name="regiao" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-medium text-stone-800">
+            <option value="">Todas as regiões</option>
+            {% for val, rotulo in regioes %}
+              <option value="{{ val }}" {% if filtros.regiao == val %}selected{% endif %}>{{ rotulo }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div>
+          <label for="cal-filtro-tipo" class="block text-xs font-bold text-stone-600 mb-1">Categoria de Local</label>
+          <select id="cal-filtro-tipo" name="tipo_local" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-medium text-stone-800">
+            <option value="">Todas as categorias</option>
+            {% for val, rotulo in tipos_local %}
+              <option value="{{ val }}" {% if filtros.tipo_local == val %}selected{% endif %}>{{ rotulo }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div>
+          <label for="cal-filtro-local" class="block text-xs font-bold text-stone-600 mb-1">Local Específico</label>
+          <select id="cal-filtro-local" name="local" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-medium text-stone-800">
+            <option value="">Todos os locais</option>
+            {% for loc in locais %}
+              <option value="{{ loc.id }}" {% if filtros.local == loc.id|stringformat:'s' %}selected{% endif %}>{{ loc.nome }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div>
+          <label for="cal-filtro-entidade" class="block text-xs font-bold text-stone-600 mb-1">Entidade</label>
+          <select id="cal-filtro-entidade" name="entidade" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-medium text-stone-800">
+            <option value="">Todas as entidades</option>
+            {% for ent in entidades %}
+              <option value="{{ ent.id }}" {% if filtros.entidade == ent.id|stringformat:'s' %}selected{% endif %}>{{ ent.nome }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div>
+          <label for="cal-filtro-turno" class="block text-xs font-bold text-stone-600 mb-1">Turno</label>
+          <select id="cal-filtro-turno" name="turno" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-medium text-stone-800">
+            <option value="">Todos os turnos</option>
+            {% for val, rotulo in turnos %}
+              <option value="{{ val }}" {% if filtros.turno == val %}selected{% endif %}>{{ rotulo }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="mt-3 pt-3 border-t border-stone-100 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-5">
+          <label class="inline-flex items-center gap-2 text-xs font-semibold text-stone-700 cursor-pointer">
+            <input type="checkbox" name="unidades_saude" value="1" {% if filtros.unidades_saude == '1' %}checked{% endif %} class="rounded border-stone-300 text-amber-600">
+            <span>Apenas UPAs e Hospitais Públicos</span>
+          </label>
+          <label class="inline-flex items-center gap-2 text-xs font-semibold text-amber-900 cursor-pointer">
+            <input type="checkbox" name="sobreposicoes" value="1" {% if filtros.sobreposicoes == '1' %}checked{% endif %} class="rounded border-stone-300 text-amber-600">
+            <span>Apenas sobreposições (+1 entidade)</span>
+          </label>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button type="submit" class="rounded-xl bg-amber-600 px-4 py-2 text-xs font-bold text-white hover:bg-amber-700 cursor-pointer">
+            Aplicar
+          </button>
+          <a href="{% url 'rede:calendario' %}" class="rounded-xl border border-stone-300 px-3 py-2 text-xs font-semibold text-stone-600 hover:bg-stone-100">
+            Limpar
+          </a>
+        </div>
+      </div>
+    </form>
+
+    <div id="container-calendario">
+      {% include "rede/partials/grade_calendario.html" %}
+    </div>
+  </div>
+
+  <!-- Modal acessível para detalhes da ação -->
+  <div id="modal-acao-backdrop"
+       class="hidden fixed inset-0 z-50 bg-stone-950/60 backdrop-blur-xs flex items-center justify-center p-4 no-print"
+       role="dialog"
+       aria-modal="true"
+       aria-labelledby="modal-acao-titulo"
+       onclick="if (event.target === this) window.fecharModalAcao()">
+    <div id="modal-acao-conteudo" class="w-full max-w-lg rounded-3xl bg-white border border-stone-200 shadow-2xl overflow-hidden">
+    </div>
+  </div>
+{% endblock %}
+
+{% block extra_js %}
+  <script>
+    window.abrirModalAcao = function () {
+      var el = document.getElementById("modal-acao-backdrop");
+      if (el) el.classList.remove("hidden");
+    };
+    window.fecharModalAcao = function () {
+      var el = document.getElementById("modal-acao-backdrop");
+      if (el) el.classList.add("hidden");
+    };
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") window.fecharModalAcao();
+    });
+    document.body.addEventListener("htmx:afterSwap", function (evt) {
+      if (evt.detail && evt.detail.target && evt.detail.target.id === "modal-acao-conteudo") {
+        window.abrirModalAcao();
+      }
+    });
+    window.selecionarDiaMobile = function (diaCod) {
+      document.querySelectorAll("[data-dia-painel]").forEach(function (el) {
+        el.classList.toggle("hidden", el.dataset.diaPainel !== String(diaCod));
+      });
+      document.querySelectorAll("[data-dia-aba]").forEach(function (btn) {
+        var ativo = btn.dataset.diaAba === String(diaCod);
+        btn.setAttribute("aria-selected", ativo ? "true" : "false");
+        btn.className = ativo
+          ? "shrink-0 rounded-xl px-3.5 py-2 text-xs font-extrabold bg-amber-600 text-white shadow-2xs"
+          : "shrink-0 rounded-xl px-3.5 py-2 text-xs font-bold bg-stone-100 text-stone-700 hover:bg-stone-200";
+      });
+    };
+  </script>
+{% endblock %}
