@@ -36,6 +36,18 @@
           {% endif %}
         </div>
       {% endif %}
+
+      <div class="mt-5 pt-4 border-t border-stone-100 flex flex-wrap gap-2 no-print">
+        <a href="{% url 'rede:calendario' %}?entidade={{ entidade.id }}" class="rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-amber-700">
+          📅 Ver Semana no Calendário
+        </a>
+        <a href="{% url 'rede:ical_entidade' entidade.slug %}" class="rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-xs font-bold text-stone-700 hover:border-amber-400">
+          📆 Assinar no Google Agenda (.ics)
+        </a>
+        <a href="{{ whatsapp_url }}" target="_blank" rel="noopener" class="rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100">
+          💬 Compartilhar no WhatsApp
+        </a>
+      </div>
     </div>
 
     <div class="mt-8">

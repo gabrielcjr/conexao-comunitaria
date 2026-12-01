@@ -43,3 +43,27 @@
     opacity: 1;
   }
 }
+
+/* Versão limpa para impressão em mural A4 / PDF */
+@media print {
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-area {
+    box-shadow: none !important;
+    border-color: #d6d3d1 !important;
+    break-inside: avoid;
+  }
+}

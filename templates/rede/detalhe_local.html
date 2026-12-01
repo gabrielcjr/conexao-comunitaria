@@ -9,7 +9,7 @@
 
 {% block content %}
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-    <a href="{% url 'rede:mapa' %}" class="text-xs font-bold text-amber-700 hover:underline">&larr; Voltar ao mapa territorial</a>
+    <a href="{% url 'rede:mapa' %}" class="text-xs font-bold text-amber-700 hover:underline no-print">&larr; Voltar ao mapa territorial</a>
 
     <div class="mt-4 grid grid-cols-1 lg:grid-cols-12 gap-6">
       <div class="lg:col-span-7 rounded-3xl bg-white border border-stone-200 p-6 sm:p-8 shadow-xs">
@@ -40,15 +40,37 @@
         {% if local.observacoes_publicas %}
           <p class="mt-4 text-sm text-stone-600 leading-relaxed">{{ local.observacoes_publicas }}</p>
         {% endif %}
+
+        <!-- Barra de Cobertura + Compartilhamento -->
+        <div class="mt-5 pt-4 border-t border-stone-100 space-y-3">
+          <div class="flex items-center justify-between text-xs font-bold text-stone-700">
+            <span>Cobertura desta semana: {{ calendario.slots_cobertos }}/{{ calendario.total_slots }} turnos</span>
+            <span>{{ calendario.percentual_cobertura }}%</span>
+          </div>
+          <div class="h-2.5 w-full rounded-full bg-stone-100 overflow-hidden">
+            <div class="h-full rounded-full bg-emerald-600" style="width: {{ calendario.percentual_cobertura }}%"></div>
+          </div>
+          <div class="flex flex-wrap gap-2 pt-1 no-print">
+            <a href="{% url 'rede:calendario' %}?local={{ local.id }}" class="rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-amber-700">
+              📅 Abrir no Calendário Semanal
+            </a>
+            <a href="{% url 'rede:ical_local' local.slug %}" class="rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-xs font-bold text-stone-700 hover:border-amber-400">
+              📆 Assinar Agenda (.ics)
+            </a>
+            <a href="{{ whatsapp_url }}" target="_blank" rel="noopener" class="rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100">
+              💬 WhatsApp
+            </a>
+          </div>
+        </div>
       </div>
 
-      <div class="lg:col-span-5 rounded-3xl overflow-hidden border border-stone-200 shadow-xs bg-white">
+      <div class="lg:col-span-5 rounded-3xl overflow-hidden border border-stone-200 shadow-xs bg-white no-print">
         <div id="mapa-detalhe-local" class="w-full h-64 lg:h-full min-h-[260px]"></div>
       </div>
     </div>
 
-    <!-- Matriz Semanal de Turnos (Ideal para UPAs e Hospitais Públicos!) -->
-    <div class="mt-8 rounded-3xl bg-white border border-stone-200 p-6 sm:p-8 shadow-xs overflow-x-auto">
+    <!-- Matriz Semanal de Turnos (Desktop) -->
+    <div class="mt-8 rounded-3xl bg-white border border-stone-200 p-6 sm:p-8 shadow-xs">
       <div class="mb-4">
         <h2 class="text-xl font-extrabold text-stone-900">Matriz de Cobertura por Turno e Dia</h2>
         <p class="text-xs text-stone-600 mt-1">
@@ -56,49 +78,93 @@
         </p>
       </div>
 
-      <table class="w-full min-w-[820px] border-collapse text-left text-xs">
-        <thead>
-          <tr class="border-b border-stone-200 text-stone-500 uppercase tracking-wider">
-            <th class="py-3 pr-3 font-bold w-40">Turno</th>
-            {% for cod, nome in dias_semana %}
-              <th class="py-3 px-2 font-bold">{{ nome }}</th>
-            {% endfor %}
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-stone-100">
-          {% for linha in matriz_turnos %}
-            <tr>
-              <td class="py-3 pr-3 font-extrabold text-stone-800 align-top">{{ linha.turno_nome }}</td>
-              {% for cel in linha.dias %}
-                <td class="p-1.5 align-top">
-                  {% if cel.livre %}
-                    <div class="rounded-xl border border-dashed border-stone-200 bg-stone-50/70 p-2.5 text-[11px] text-stone-400 text-center">
-                      Livre
-                    </div>
-                  {% else %}
-                    <div class="rounded-xl border p-2.5 space-y-1.5 {% if cel.sobreposto %}border-amber-300 bg-amber-50{% else %}border-emerald-200 bg-emerald-50/70{% endif %}">
-                      {% if cel.sobreposto %}
-                        <span class="block text-[10px] font-extrabold uppercase text-amber-900">Sobreposição</span>
-                      {% endif %}
-                      {% for ag in cel.acoes %}
-                        <div>
-                          <a href="{% url 'rede:detalhe_entidade' ag.entidade.slug %}" class="font-bold text-stone-900 hover:underline block leading-tight">
-                            {{ ag.entidade.sigla|default:ag.entidade.nome }}
-                          </a>
-                          <span class="text-[10px] text-stone-600 block">
-                            {{ ag.resumo_horario }} · {{ ag.get_tipo_alimentacao_display }}
-                            {% if ag.frequencia == 'PONTUAL' %}({{ ag.data_especifica|date:"d/m" }}){% endif %}
-                          </span>
-                        </div>
-                      {% endfor %}
-                    </div>
-                  {% endif %}
-                </td>
+      <div class="hidden md:block overflow-x-auto">
+        <table class="w-full min-w-[820px] border-collapse text-left text-xs">
+          <thead>
+            <tr class="border-b border-stone-200 text-stone-500 uppercase tracking-wider">
+              <th class="py-3 pr-3 font-bold w-40">Turno</th>
+              {% for cod, nome in dias_semana %}
+                <th class="py-3 px-2 font-bold">{{ nome }}</th>
               {% endfor %}
             </tr>
+          </thead>
+          <tbody class="divide-y divide-stone-100">
+            {% for linha in matriz_turnos %}
+              <tr>
+                <td class="py-3 pr-3 font-extrabold text-stone-800 align-top">{{ linha.turno_nome }}</td>
+                {% for cel in linha.dias %}
+                  <td class="p-1.5 align-top">
+                    {% if cel.livre %}
+                      <div class="rounded-xl border border-dashed border-stone-200 bg-stone-50/70 p-2.5 text-[11px] text-stone-400 text-center">
+                        ○ Livre
+                      </div>
+                    {% else %}
+                      <div class="rounded-xl border p-2.5 space-y-1.5 {% if cel.sobreposto %}border-amber-300 bg-amber-50{% else %}border-emerald-200 bg-emerald-50/70{% endif %}">
+                        {% if cel.sobreposto %}
+                          <span class="block text-[10px] font-extrabold uppercase text-amber-900">⚠ Sobreposição</span>
+                        {% endif %}
+                        {% for ag in cel.acoes %}
+                          <div>
+                            <a href="{% url 'rede:detalhe_entidade' ag.entidade.slug %}" class="font-bold text-stone-900 hover:underline block leading-tight">
+                              {{ ag.entidade.sigla|default:ag.entidade.nome }}
+                            </a>
+                            <span class="text-[10px] text-stone-600 block">
+                              {{ ag.resumo_horario }} · {{ ag.get_tipo_alimentacao_display }}
+                              {% if ag.frequencia == 'PONTUAL' %}({{ ag.data_especifica|date:"d/m" }}){% endif %}
+                            </span>
+                          </div>
+                        {% endfor %}
+                      </div>
+                    {% endif %}
+                  </td>
+                {% endfor %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Visão Mobile Responsiva por Abas Diárias (sem rolagem horizontal de 820px) -->
+      <div class="md:hidden space-y-4">
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
+          {% for dia in calendario.dias_cabecalho %}
+            <button type="button"
+                    data-local-aba="{{ dia.dia_semana }}"
+                    onclick="window.selecionarDiaLocalMobile({{ dia.dia_semana }})"
+                    class="shrink-0 rounded-xl px-3 py-2 text-xs font-bold {% if dia.dia_semana == calendario.dia_mobile_inicial %}bg-amber-600 text-white{% else %}bg-stone-100 text-stone-700{% endif %}">
+              {{ dia.nome_curto }} ({{ dia.total_acoes }})
+            </button>
           {% endfor %}
-        </tbody>
-      </table>
+        </div>
+
+        {% for dia in calendario.dias_cabecalho %}
+          <div data-local-painel="{{ dia.dia_semana }}" class="space-y-2.5 {% if dia.dia_semana != calendario.dia_mobile_inicial %}hidden{% endif %}">
+            {% for linha in calendario.linhas_turnos %}
+              {% for cel in linha.celulas %}
+                {% if cel.dia_semana == dia.dia_semana %}
+                  <div class="rounded-2xl border border-stone-200 p-3.5">
+                    <p class="text-xs font-extrabold text-stone-900">{{ linha.turno_curto }} <span class="font-normal text-stone-500">({{ linha.faixa_horaria }})</span></p>
+                    {% if cel.livre %}
+                      <p class="mt-1.5 text-xs text-stone-400">○ Turno livre</p>
+                    {% else %}
+                      <div class="mt-2 space-y-1.5">
+                        {% for ag in cel.acoes %}
+                          <div class="rounded-xl border p-2.5 {% if ag.em_sobreposicao %}border-amber-300 bg-amber-50{% else %}border-emerald-200 bg-emerald-50/70{% endif %}">
+                            <a href="{% url 'rede:detalhe_entidade' ag.entidade.slug %}" class="text-xs font-extrabold text-stone-900 hover:underline">
+                              {{ ag.entidade.nome }}
+                            </a>
+                            <p class="text-[11px] text-stone-600">{{ ag.resumo_horario }} · {{ ag.get_tipo_alimentacao_display }}</p>
+                          </div>
+                        {% endfor %}
+                      </div>
+                    {% endif %}
+                  </div>
+                {% endif %}
+              {% endfor %}
+            {% endfor %}
+          </div>
+        {% endfor %}
+      </div>
     </div>
   </div>
 
@@ -120,5 +186,16 @@
         scrollWheelZoom: false
       });
     });
+    window.selecionarDiaLocalMobile = function (diaCod) {
+      document.querySelectorAll("[data-local-painel]").forEach(function (el) {
+        el.classList.toggle("hidden", el.dataset.localPainel !== String(diaCod));
+      });
+      document.querySelectorAll("[data-local-aba]").forEach(function (btn) {
+        var ativo = btn.dataset.localAba === String(diaCod);
+        btn.className = ativo
+          ? "shrink-0 rounded-xl px-3 py-2 text-xs font-bold bg-amber-600 text-white"
+          : "shrink-0 rounded-xl px-3 py-2 text-xs font-bold bg-stone-100 text-stone-700";
+      });
+    };
   </script>
 {% endblock %}
