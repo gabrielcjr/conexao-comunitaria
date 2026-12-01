@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}Busca · Conexão Comunitária{% endblock %}
+
+{% block content %}
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <div>
+      <span class="text-xs font-bold uppercase tracking-wider text-amber-700">Pesquisa Unificada</span>
+      <h1 class="text-2xl sm:text-3xl font-extrabold text-stone-900 mt-1">
+        Buscar Entidades, Locais e Agendas
+      </h1>
+
+      <form method="get" action="{% url 'rede:busca' %}" class="mt-4 flex flex-col sm:flex-row gap-3">
+        <input type="text"
+               name="q"
+               value="{{ termo }}"
+               placeholder="Digite UPA, bairro, entidade, sopão, mingau..."
+               aria-label="Termo de busca"
+               class="flex-1 rounded-2xl border border-stone-300 bg-white px-4 py-3 text-sm text-stone-900 shadow-2xs focus:border-amber-500 focus:outline-none">
+        <button type="submit" class="rounded-2xl bg-amber-600 px-6 py-3 text-sm font-bold text-white hover:bg-amber-700 cursor-pointer">
+          Buscar
+        </button>
+      </form>
+    </div>
+
+    {% if termo %}
+      <p class="text-xs font-bold uppercase tracking-wider text-stone-500">
+        {{ total_resultados }} resultado(s) para «{{ termo }}»
+      </p>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Entidades -->
+        <div class="rounded-3xl bg-white border border-stone-200 p-6 space-y-3">
+          <h2 class="text-base font-extrabold text-stone-900">Entidades ({{ entidades|length }})</h2>
+          {% for ent in entidades %}
+            <a href="{% url 'rede:detalhe_entidade' ent.slug %}" class="block rounded-2xl border border-stone-200 p-3.5 hover:border-amber-400 transition">
+              <p class="text-sm font-extrabold text-stone-900">{{ ent.nome }}</p>
+              <p class="text-xs text-amber-800 mt-0.5">{{ ent.itens_fornecidos }}</p>
+            </a>
+          {% empty %}
+            <p class="text-xs text-stone-400">Nenhuma entidade encontrada.</p>
+          {% endfor %}
+        </div>
+
+        <!-- Locais -->
+        <div class="rounded-3xl bg-white border border-stone-200 p-6 space-y-3">
+          <h2 class="text-base font-extrabold text-stone-900">Locais ({{ locais|length }})</h2>
+          {% for loc in locais %}
+            <a href="{% url 'rede:detalhe_local' loc.slug %}" class="block rounded-2xl border border-stone-200 p-3.5 hover:border-amber-400 transition">
+              <span class="inline-block rounded-full border px-2 py-0.5 text-[10px] font-bold {{ loc.status_meta.badge_css }}">{{ loc.status_meta.rotulo }}</span>
+              <p class="text-sm font-extrabold text-stone-900 mt-1">{{ loc.nome }}</p>
+              <p class="text-xs text-stone-500">{{ loc.bairro }} · {{ loc.get_regiao_display }}</p>
+            </a>
+          {% empty %}
+            <p class="text-xs text-stone-400">Nenhum local encontrado.</p>
+          {% endfor %}
+        </div>
+
+        <!-- Agendas -->
+        <div class="rounded-3xl bg-white border border-stone-200 p-6 space-y-3">
+          <h2 class="text-base font-extrabold text-stone-900">Agendas ({{ agendas|length }})</h2>
+          {% for ag in agendas %}
+            <a href="{% url 'rede:detalhe_local' ag.local.slug %}" class="block rounded-2xl border border-stone-200 p-3.5 hover:border-amber-400 transition">
+              <p class="text-xs font-extrabold text-amber-800">{{ ag.resumo_quando }} · {{ ag.resumo_horario }}</p>
+              <p class="text-sm font-extrabold text-stone-900 mt-0.5">{{ ag.entidade.nome }}</p>
+              <p class="text-xs text-stone-600">{{ ag.local.nome }}</p>
+            </a>
+          {% empty %}
+            <p class="text-xs text-stone-400">Nenhuma agenda encontrada.</p>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}

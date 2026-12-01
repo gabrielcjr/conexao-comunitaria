@@ -26,14 +26,14 @@
           </p>
 
           <div class="mt-7 flex flex-wrap items-center gap-3">
-            <a href="{% url 'rede:mapa' %}" class="inline-flex items-center gap-2 rounded-2xl bg-amber-600 px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-amber-700 transition">
-              <span>Explorar Mapa de Cobertura</span>
+            <a href="{% url 'rede:calendario' %}" class="inline-flex items-center gap-2 rounded-2xl bg-amber-600 px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-amber-700 transition">
+              <span>📅 Calendário Semanal</span>
               <span aria-hidden="true">&rarr;</span>
             </a>
-            <a href="{% url 'rede:agendas' %}" class="inline-flex items-center gap-2 rounded-2xl bg-white border border-stone-300 px-5 py-3 text-sm font-bold text-stone-800 hover:border-amber-400 hover:text-amber-800 transition">
-              <span>Ver Grade de Turnos</span>
+            <a href="{% url 'rede:mapa' %}" class="inline-flex items-center gap-2 rounded-2xl bg-white border border-stone-300 px-5 py-3 text-sm font-bold text-stone-800 hover:border-amber-400 hover:text-amber-800 transition">
+              <span>🗺️ Explorar Mapa</span>
             </a>
-            <a href="{% url 'rede:agendas' %}?unidades_saude=1" class="inline-flex items-center gap-2 rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm font-semibold text-emerald-900 hover:bg-emerald-100 transition">
+            <a href="{% url 'rede:calendario' %}?unidades_saude=1" class="inline-flex items-center gap-2 rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm font-semibold text-emerald-900 hover:bg-emerald-100 transition">
               <span>UPAs &amp; Hospitais Públicos</span>
             </a>
           </div>
@@ -77,20 +77,20 @@
           Clique em qualquer ponto para ver quais entidades atuam, em qual turno e horário, ou onde ainda falta assistência.
         </p>
       </div>
-      <!-- Legenda Visual -->
-      <div class="flex flex-wrap items-center gap-3 text-xs font-semibold">
-        <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-emerald-900">
-          <span class="h-2.5 w-2.5 rounded-full bg-emerald-600"></span> Assistido ({{ contagem_status.ASSISTIDO }})
-        </span>
-        <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-amber-900">
-          <span class="h-2.5 w-2.5 rounded-full bg-amber-600"></span> +1 Entidade no Turno ({{ contagem_status.SOBREPOSTO }})
-        </span>
-        <span class="inline-flex items-center gap-1.5 rounded-full bg-orange-50 border border-orange-200 px-3 py-1 text-orange-900">
-          <span class="h-2.5 w-2.5 rounded-full bg-orange-600"></span> Demanda Parcial ({{ contagem_status.PARCIAL_PRIORITARIO }})
-        </span>
-        <span class="inline-flex items-center gap-1.5 rounded-full bg-rose-50 border border-rose-200 px-3 py-1 text-rose-900">
-          <span class="h-2.5 w-2.5 rounded-full bg-rose-600"></span> Precisa de Assistência ({{ contagem_status.DESASSISTIDO }})
-        </span>
+      <!-- Legenda Visual Clicável -->
+      <div class="flex flex-wrap items-center gap-2.5 text-xs font-semibold">
+        <a href="{% url 'rede:mapa' %}?status=ASSISTIDO" class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-emerald-900 hover:bg-emerald-100 transition">
+          <span class="h-2.5 w-2.5 rounded-full bg-emerald-600" aria-hidden="true"></span> ✓ Assistido ({{ contagem_status.ASSISTIDO }})
+        </a>
+        <a href="{% url 'rede:mapa' %}?status=SOBREPOSTO" class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-amber-900 hover:bg-amber-100 transition">
+          <span class="h-2.5 w-2.5 rounded-full bg-amber-600" aria-hidden="true"></span> ⚠ +1 Entidade no Turno ({{ contagem_status.SOBREPOSTO }})
+        </a>
+        <a href="{% url 'rede:mapa' %}?status=PARCIAL_PRIORITARIO" class="inline-flex items-center gap-1.5 rounded-full bg-orange-50 border border-orange-200 px-3 py-1 text-orange-900 hover:bg-orange-100 transition">
+          <span class="h-2.5 w-2.5 rounded-full bg-orange-600" aria-hidden="true"></span> ◐ Demanda Parcial ({{ contagem_status.PARCIAL_PRIORITARIO }})
+        </a>
+        <a href="{% url 'rede:mapa' %}?status=DESASSISTIDO" class="inline-flex items-center gap-1.5 rounded-full bg-rose-50 border border-rose-200 px-3 py-1 text-rose-900 hover:bg-rose-100 transition">
+          <span class="h-2.5 w-2.5 rounded-full bg-rose-600" aria-hidden="true"></span> ● Precisa de Assistência ({{ contagem_status.DESASSISTIDO }})
+        </a>
       </div>
     </div>
 

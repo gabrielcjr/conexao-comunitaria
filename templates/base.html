@@ -6,6 +6,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Conexão Comunitária · Feira de Santana{% endblock %}</title>
   <meta name="description" content="Rede colaborativa de entidades e grupos voluntários de combate à insegurança alimentar em Feira de Santana - BA.">
+  <meta name="theme-color" content="#d97706">
+  <link rel="manifest" href="{% url 'rede:pwa_manifest' %}">
+  <link rel="icon" href="{% static 'img/icon.svg' %}" type="image/svg+xml">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -53,25 +56,35 @@
 
         <!-- Menu Desktop -->
         <nav class="hidden md:flex items-center gap-1 text-sm font-semibold">
-          <a href="{% url 'rede:home' %}" class="px-3.5 py-2 rounded-xl text-stone-700 hover:text-amber-700 hover:bg-amber-50/70 transition">
+          <a href="{% url 'rede:home' %}" class="px-3 py-2 rounded-xl text-stone-700 hover:text-amber-700 hover:bg-amber-50/70 transition">
             Início
           </a>
-          <a href="{% url 'rede:mapa' %}" class="px-3.5 py-2 rounded-xl text-stone-700 hover:text-amber-700 hover:bg-amber-50/70 transition">
-            Mapa Territorial
+          <a href="{% url 'rede:calendario' %}" class="px-3 py-2 rounded-xl text-amber-800 bg-amber-50/80 hover:bg-amber-100 transition">
+            Calendário
           </a>
-          <a href="{% url 'rede:agendas' %}" class="px-3.5 py-2 rounded-xl text-stone-700 hover:text-amber-700 hover:bg-amber-50/70 transition">
-            Agendas e Turnos
+          <a href="{% url 'rede:mapa' %}" class="px-3 py-2 rounded-xl text-stone-700 hover:text-amber-700 hover:bg-amber-50/70 transition">
+            Mapa
           </a>
-          <a href="{% url 'rede:entidades' %}" class="px-3.5 py-2 rounded-xl text-stone-700 hover:text-amber-700 hover:bg-amber-50/70 transition">
+          <a href="{% url 'rede:agendas' %}" class="px-3 py-2 rounded-xl text-stone-700 hover:text-amber-700 hover:bg-amber-50/70 transition">
+            Agendas
+          </a>
+          <a href="{% url 'rede:entidades' %}" class="px-3 py-2 rounded-xl text-stone-700 hover:text-amber-700 hover:bg-amber-50/70 transition">
             Entidades
           </a>
-          <a href="{% url 'rede:sobre' %}" class="px-3.5 py-2 rounded-xl text-stone-700 hover:text-amber-700 hover:bg-amber-50/70 transition">
-            Sobre &amp; LGPD
+          <a href="{% url 'rede:sobre' %}" class="px-3 py-2 rounded-xl text-stone-700 hover:text-amber-700 hover:bg-amber-50/70 transition">
+            LGPD
           </a>
         </nav>
 
-        <!-- Ações Administrativas -->
+        <!-- Busca Rápida + Ações Administrativas -->
         <div class="flex items-center gap-2">
+          <form method="get" action="{% url 'rede:busca' %}" class="hidden lg:flex items-center">
+            <input type="search"
+                   name="q"
+                   placeholder="Buscar UPA, entidade..."
+                   aria-label="Busca rápida"
+                   class="w-40 focus:w-52 transition-all rounded-xl border border-stone-300 bg-stone-50 px-3 py-1.5 text-xs text-stone-800 focus:bg-white focus:border-amber-500 focus:outline-none">
+          </form>
           {% if user.is_authenticated and user.is_staff %}
             <a href="{% url 'painel:dashboard' %}" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-emerald-800 transition">
               <span>Painel Gestor</span>
@@ -96,9 +109,11 @@
       <!-- Menu Mobile Rápido -->
       <nav class="flex md:hidden items-center gap-1 overflow-x-auto pb-3 text-xs font-semibold border-t border-stone-100 pt-2">
         <a href="{% url 'rede:home' %}" class="px-3 py-1.5 rounded-lg bg-stone-100 text-stone-700 whitespace-nowrap">Início</a>
+        <a href="{% url 'rede:calendario' %}" class="px-3 py-1.5 rounded-lg bg-amber-100 text-amber-900 whitespace-nowrap">Calendário</a>
         <a href="{% url 'rede:mapa' %}" class="px-3 py-1.5 rounded-lg bg-stone-100 text-stone-700 whitespace-nowrap">Mapa</a>
         <a href="{% url 'rede:agendas' %}" class="px-3 py-1.5 rounded-lg bg-stone-100 text-stone-700 whitespace-nowrap">Agendas</a>
         <a href="{% url 'rede:entidades' %}" class="px-3 py-1.5 rounded-lg bg-stone-100 text-stone-700 whitespace-nowrap">Entidades</a>
+        <a href="{% url 'rede:busca' %}" class="px-3 py-1.5 rounded-lg bg-stone-100 text-stone-700 whitespace-nowrap">Buscar</a>
         <a href="{% url 'rede:sobre' %}" class="px-3 py-1.5 rounded-lg bg-stone-100 text-stone-700 whitespace-nowrap">LGPD</a>
       </nav>
     </div>
@@ -163,11 +178,23 @@
       </div>
       <div class="mt-8 pt-6 border-t border-stone-800 flex flex-col sm:flex-row items-center justify-between text-xs text-stone-500 gap-2">
         <span>Conexão Comunitária · Feira de Santana, Bahia</span>
-        <span>Gestão colaborativa de segurança alimentar</span>
+        <div class="flex flex-wrap items-center gap-3">
+          {% if ultima_atualizacao_rede %}
+            <span class="text-stone-400">Última atualização da rede: {{ ultima_atualizacao_rede|date:"d/m/Y \à\s H:i" }}</span>
+          {% endif %}
+          <span>Gestão colaborativa de segurança alimentar</span>
+        </div>
       </div>
     </div>
   </footer>
 
   {% block extra_js %}{% endblock %}
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("/sw.js").catch(function () {});
+      });
+    }
+  </script>
 </body>
 </html>
