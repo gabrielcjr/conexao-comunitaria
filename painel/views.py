@@ -2,12 +2,15 @@
 
 from datetime import date
 from functools import wraps
+from urllib.parse import urlencode
 
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import views as auth_views
 from django.core.exceptions import PermissionDenied
+from django.core.paginator import Paginator
 from django.db import transaction
+from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods, require_POST
@@ -22,6 +25,7 @@ from painel.forms import (
 from rede.models import AgendaAcao, Entidade, LocalAtuacao
 from rede.services import (
     construir_panorama_territorial,
+    montar_calendario_semanal,
     verificar_sobreposicao_candidata,
 )
 
@@ -82,11 +86,18 @@ def entidades_lista(request):
     busca = (request.GET.get("q") or "").strip()
     qs = Entidade.objects.all().order_by("-ativa", "nome")
     if busca:
-        qs = qs.filter(nome__icontains=busca)
+        qs = qs.filter(
+            Q(nome__icontains=busca)
+            | Q(sigla__icontains=busca)
+            | Q(itens_fornecidos__icontains=busca)
+            | Q(bairro_base__icontains=busca)
+        )
+    paginator = Paginator(qs, 25)
+    page_obj = paginator.get_page(request.GET.get("page"))
     return render(
         request,
         "painel/entidades_lista.html",
-        {"entidades": qs, "busca": busca},
+        {"entidades": page_obj, "page_obj": page_obj, "busca": busca},
     )
 
 
@@ -146,16 +157,21 @@ def locais_lista(request):
     busca = (request.GET.get("q") or "").strip()
     qs = LocalAtuacao.objects.all().order_by("-ativo", "nome")
     if busca:
-        qs = qs.filter(nome__icontains=busca) | qs.filter(bairro__icontains=busca)
+        qs = qs.filter(
+            Q(nome__icontains=busca)
+            | Q(bairro__icontains=busca)
+            | Q(endereco_referencia__icontains=busca)
+        )
 
-    locais = list(qs)
-    for loc in locais:
+    paginator = Paginator(qs, 25)
+    page_obj = paginator.get_page(request.GET.get("page"))
+    for loc in page_obj:
         loc.status_meta = mapa_meta.get(loc.id)
 
     return render(
         request,
         "painel/locais_lista.html",
-        {"locais": locais, "busca": busca},
+        {"locais": page_obj, "page_obj": page_obj, "busca": busca},
     )
 
 
@@ -233,26 +249,45 @@ def agendas_lista(request):
     )
     entidade_id = (request.GET.get("entidade") or "").strip()
     local_id = (request.GET.get("local") or "").strip()
+    busca = (request.GET.get("q") or "").strip()
     if entidade_id.isdigit():
         qs = qs.filter(entidade_id=int(entidade_id))
     if local_id.isdigit():
         qs = qs.filter(local_id=int(local_id))
+    if busca:
+        qs = qs.filter(
+            Q(entidade__nome__icontains=busca)
+            | Q(local__nome__icontains=busca)
+            | Q(local__bairro__icontains=busca)
+            | Q(itens_detalhe__icontains=busca)
+        )
 
-    agendas = list(qs)
-    for ag in agendas:
+    paginator = Paginator(qs, 25)
+    page_obj = paginator.get_page(request.GET.get("page"))
+    for ag in page_obj:
         ag.em_sobreposicao = ag.id in sobrepostas_ids
 
     return render(
         request,
         "painel/agendas_lista.html",
         {
-            "agendas": agendas,
+            "agendas": page_obj,
+            "page_obj": page_obj,
+            "busca": busca,
             "alertas_sobreposicao": panorama["alertas_sobreposicao"],
             "entidades": Entidade.objects.order_by("nome"),
             "locais": LocalAtuacao.objects.order_by("nome"),
             "filtros": request.GET,
         },
     )
+
+
+HORARIO_PADRAO_TURNO = {
+    AgendaAcao.Turno.MANHA: "08:00",
+    AgendaAcao.Turno.TARDE: "14:00",
+    AgendaAcao.Turno.NOITE: "19:30",
+    AgendaAcao.Turno.MADRUGADA: "23:30",
+}
 
 
 @equipe_administrativa_obrigatoria
@@ -263,6 +298,29 @@ def agenda_criar(request):
         initial["locais"] = [int(request.GET["local"])]
     if request.GET.get("entidade") and request.GET["entidade"].isdigit():
         initial["entidade"] = int(request.GET["entidade"])
+
+    turno_get = (request.GET.get("turno") or "").strip()
+    if turno_get in AgendaAcao.Turno.values:
+        initial["turno"] = turno_get
+        initial["horario_inicio"] = HORARIO_PADRAO_TURNO.get(turno_get, "19:30")
+
+    freq_get = (request.GET.get("frequencia") or "").strip()
+    if freq_get in AgendaAcao.Frequencia.values:
+        initial["frequencia"] = freq_get
+
+    dia_get = (request.GET.get("dia_semana") or "").strip()
+    if dia_get.isdigit() and 0 <= int(dia_get) <= 6:
+        initial["dia_semana"] = int(dia_get)
+
+    data_get = (request.GET.get("data_especifica") or "").strip()
+    if data_get:
+        try:
+            date.fromisoformat(data_get)
+            initial["data_especifica"] = data_get
+            if not freq_get:
+                initial["frequencia"] = AgendaAcao.Frequencia.PONTUAL
+        except ValueError:
+            pass
 
     form = AgendaMultiLocalCreateForm(request.POST or None, initial=initial)
     if request.method == "POST" and form.is_valid():
@@ -477,5 +535,39 @@ def verificar_sobreposicao_htmx(request):
             "possui_alerta_outra": possui_alerta_outra,
             "possui_duplicidade_mesma": possui_duplicidade_mesma,
             "total_locais_selecionados": len(locais),
+        },
+    )
+
+
+@equipe_administrativa_obrigatoria
+def calendario_planejamento(request):
+    """Calendário semanal de planejamento para identificar lacunas e pré-preencher agendamentos."""
+    calendario = montar_calendario_semanal(
+        semana_str=request.GET.get("semana"),
+        filtros=request.GET,
+    )
+    local_id = (request.GET.get("local") or "").strip()
+    local_selecionado = (
+        LocalAtuacao.objects.filter(pk=int(local_id)).first()
+        if local_id.isdigit()
+        else None
+    )
+
+    pares_sem_semana = [
+        (k, v) for k, v in request.GET.items() if k != "semana" and str(v).strip()
+    ]
+    qs_sem_semana = urlencode(pares_sem_semana)
+
+    return render(
+        request,
+        "painel/calendario_planejamento.html",
+        {
+            "calendario": calendario,
+            "local_selecionado": local_selecionado,
+            "qs_sem_semana": qs_sem_semana,
+            "locais": LocalAtuacao.objects.filter(ativo=True).order_by("nome"),
+            "entidades": Entidade.objects.filter(ativa=True).order_by("nome"),
+            "regioes": LocalAtuacao.Regiao.choices,
+            "filtros": request.GET,
         },
     )

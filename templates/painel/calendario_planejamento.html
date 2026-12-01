@@ -1,0 +1,148 @@
+{% extends "painel/base_painel.html" %}
+
+{% block title %}Calendário de Planejamento · Painel{% endblock %}
+
+{% block painel_content %}
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+    <div>
+      <span class="text-xs font-bold uppercase tracking-wider text-amber-700">Planejamento de Cobertura</span>
+      <h1 class="text-2xl font-extrabold text-stone-900 mt-0.5">
+        Calendário de Planejamento Semanal
+      </h1>
+      <p class="text-xs text-stone-600 mt-1">
+        Clique em qualquer turno livre para agendar uma ação já com dia, turno e local pré-preenchidos.
+      </p>
+    </div>
+    <a href="{% url 'painel:agenda_criar' %}{% if local_selecionado %}?local={{ local_selecionado.id }}{% endif %}"
+       class="rounded-xl bg-amber-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-amber-700">
+      + Nova Agenda / Rota
+    </a>
+  </div>
+
+  <!-- Filtros de Planejamento -->
+  <form method="get" action="{% url 'painel:calendario_planejamento' %}"
+        class="rounded-2xl bg-white border border-stone-200 p-4 shadow-2xs mb-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+    <input type="hidden" name="semana" value="{{ calendario.semana_iso }}">
+
+    <div class="lg:col-span-2">
+      <label class="block text-xs font-bold text-stone-600 mb-1">Filtrar por Local (ideal para UPAs/Hospitais)</label>
+      <select name="local" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-medium text-stone-800">
+        <option value="">Todos os locais</option>
+        {% for loc in locais %}
+          <option value="{{ loc.id }}" {% if filtros.local == loc.id|stringformat:'s' %}selected{% endif %}>{{ loc.nome }} ({{ loc.bairro }})</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div>
+      <label class="block text-xs font-bold text-stone-600 mb-1">Região</label>
+      <select name="regiao" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-medium text-stone-800">
+        <option value="">Todas as regiões</option>
+        {% for val, rotulo in regioes %}
+          <option value="{{ val }}" {% if filtros.regiao == val %}selected{% endif %}>{{ rotulo }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div>
+      <label class="block text-xs font-bold text-stone-600 mb-1">Entidade</label>
+      <select name="entidade" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-medium text-stone-800">
+        <option value="">Todas as entidades</option>
+        {% for ent in entidades %}
+          <option value="{{ ent.id }}" {% if filtros.entidade == ent.id|stringformat:'s' %}selected{% endif %}>{{ ent.nome }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-700 cursor-pointer mr-2">
+        <input type="checkbox" name="unidades_saude" value="1" {% if filtros.unidades_saude == '1' %}checked{% endif %} class="rounded border-stone-300 text-amber-600">
+        <span>UPAs/Hosp.</span>
+      </label>
+      <button type="submit" class="rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-amber-700 cursor-pointer">
+        Filtrar
+      </button>
+      <a href="{% url 'painel:calendario_planejamento' %}" class="rounded-xl border border-stone-300 px-3 py-2 text-xs font-semibold text-stone-600">
+        Limpar
+      </a>
+    </div>
+  </form>
+
+  <!-- Indicador de Cobertura Semanal + Navegação -->
+  <div class="rounded-2xl bg-white border border-stone-200 p-4 shadow-2xs mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div class="flex flex-wrap items-center gap-2">
+      <a href="?semana={{ calendario.semana_anterior_iso }}{% if qs_sem_semana %}&{{ qs_sem_semana }}{% endif %}" class="rounded-xl border border-stone-300 px-3 py-1.5 text-xs font-bold text-stone-700 hover:bg-stone-100">&larr; Anterior</a>
+      <a href="?semana={{ calendario.semana_hoje_iso }}{% if qs_sem_semana %}&{{ qs_sem_semana }}{% endif %}" class="rounded-xl bg-amber-50 border border-amber-200 px-3 py-1.5 text-xs font-bold text-amber-900">Hoje</a>
+      <a href="?semana={{ calendario.proxima_semana_iso }}{% if qs_sem_semana %}&{{ qs_sem_semana }}{% endif %}" class="rounded-xl border border-stone-300 px-3 py-1.5 text-xs font-bold text-stone-700 hover:bg-stone-100">Próxima &rarr;</a>
+      <span class="text-sm font-extrabold text-stone-900 ml-1">
+        {{ calendario.segunda|date:"d/m" }} a {{ calendario.domingo|date:"d/m/Y" }}
+      </span>
+    </div>
+
+    <div class="w-full md:w-72 space-y-1">
+      <div class="flex items-center justify-between text-xs font-bold text-stone-700">
+        <span>{% if local_selecionado %}{{ local_selecionado.nome }}{% else %}Cobertura Geral{% endif %}</span>
+        <span>{{ calendario.slots_cobertos }}/{{ calendario.total_slots }} turnos ({{ calendario.percentual_cobertura }}%)</span>
+      </div>
+      <div class="h-2 w-full rounded-full bg-stone-100 overflow-hidden">
+        <div class="h-full rounded-full bg-emerald-600" style="width: {{ calendario.percentual_cobertura }}%"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Grade Administrativa -->
+  <div class="rounded-3xl bg-white border border-stone-200 shadow-2xs overflow-x-auto">
+    <table class="w-full min-w-[960px] border-collapse text-left text-xs">
+      <thead>
+        <tr class="bg-stone-50 border-b border-stone-200">
+          <th class="py-3 px-3 font-extrabold text-stone-600 uppercase w-36">Turno</th>
+          {% for dia in calendario.dias_cabecalho %}
+            <th class="py-3 px-2 border-l border-stone-100 {% if dia.eh_hoje %}bg-amber-50/70{% endif %}">
+              <span class="font-extrabold text-stone-900">{{ dia.nome_curto }}</span>
+              <span class="text-stone-500 ml-1">{{ dia.data|date:"d/m" }}</span>
+            </th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-stone-200">
+        {% for linha in calendario.linhas_turnos %}
+          <tr>
+            <th scope="row" class="py-3.5 px-3 align-top bg-stone-50/70">
+              <span class="block font-extrabold text-stone-900">{{ linha.turno_curto }}</span>
+              <span class="block text-[10px] font-medium text-stone-500">{{ linha.faixa_horaria }}</span>
+            </th>
+            {% for cel in linha.celulas %}
+              <td class="p-1.5 align-top border-l border-stone-100 min-w-[130px] {% if cel.eh_hoje %}bg-amber-50/20{% endif %}">
+                <div class="space-y-1.5">
+                  {% for ag in cel.acoes %}
+                    <a href="{% url 'painel:agenda_editar' ag.pk %}"
+                       class="block rounded-xl border p-2 transition hover:shadow-xs {% if ag.em_sobreposicao %}border-amber-300 bg-amber-50 text-amber-950{% elif ag.eh_pontual %}border-dashed border-sky-300 bg-sky-50 text-sky-950{% else %}border-emerald-200 bg-emerald-50/80 text-emerald-950{% endif %}">
+                      <div class="flex items-center justify-between text-[10px] font-extrabold">
+                        <span>{{ ag.resumo_horario }}</span>
+                        {% if ag.em_sobreposicao %}<span>⚠</span>{% elif ag.eh_pontual %}<span>★</span>{% endif %}
+                      </div>
+                      <p class="font-extrabold truncate mt-0.5">{{ ag.entidade.sigla|default:ag.entidade.nome }}</p>
+                      <p class="text-[11px] opacity-85 truncate">{{ ag.local.nome }}</p>
+                    </a>
+                  {% endfor %}
+
+                  <div class="flex items-center gap-1 pt-0.5">
+                    <a href="{% url 'painel:agenda_criar' %}?dia_semana={{ cel.dia_semana }}&turno={{ linha.turno_cod }}&frequencia=SEMANAL{% if local_selecionado %}&local={{ local_selecionado.id }}{% endif %}"
+                       class="flex-1 rounded-lg border border-dashed border-stone-300 bg-stone-50/80 px-2 py-1.5 text-center text-[11px] font-bold text-stone-600 hover:border-amber-500 hover:bg-amber-50 hover:text-amber-900 transition">
+                      + Agendar
+                    </a>
+                    <a href="{% url 'painel:agenda_criar' %}?data_especifica={{ cel.data|date:'Y-m-d' }}&turno={{ linha.turno_cod }}&frequencia=PONTUAL{% if local_selecionado %}&local={{ local_selecionado.id }}{% endif %}"
+                       title="Agendar ação pontual apenas em {{ cel.data|date:'d/m/Y' }}"
+                       class="rounded-lg border border-dashed border-sky-300 bg-sky-50/60 px-2 py-1.5 text-[10px] font-bold text-sky-800 hover:bg-sky-100">
+                      +Pontual
+                    </a>
+                  </div>
+                </div>
+              </td>
+            {% endfor %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

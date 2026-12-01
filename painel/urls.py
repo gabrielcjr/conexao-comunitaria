@@ -28,7 +28,8 @@ urlpatterns = [
         views.local_alternar_status,
         name="local_alternar_status",
     ),
-    # Agendas
+    # Agendas e Calendário de Planejamento
+    path("calendario/", views.calendario_planejamento, name="calendario_planejamento"),
     path("agendas/", views.agendas_lista, name="agendas_lista"),
     path("agendas/nova/", views.agenda_criar, name="agenda_criar"),
     path("agendas/<int:pk>/editar/", views.agenda_editar, name="agenda_editar"),
