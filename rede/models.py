@@ -43,29 +43,32 @@ def gerar_slug_unico(
 class Entidade(models.Model):
     class Natureza(models.TextChoices):
         VOLUNTARIA = "VOLUNTARIA", "Grupo / Projeto Voluntário"
-        ONG = "ONG", "ONG / Associação Civil"
+        ASSOCIACAO = "ASSOCIACAO", "Associação Comunitária / Filantrópica"
+        ONG = "ONG", "ONG / Organização Social"
+        INSTITUTO = "INSTITUTO", "Instituto / Fundação"
+        COOPERATIVA = "COOPERATIVA", "Cooperativa / Economia Solidária"
         RELIGIOSA = "RELIGIOSA", "Instituição Religiosa / Ação Social"
         INICIATIVA_PRIVADA = "INICIATIVA_PRIVADA", "Iniciativa Social / Não Voluntária"
         PODER_PUBLICO = "PODER_PUBLICO", "Programa / Apoio Institucional"
 
-    nome = models.CharField("Nome da Entidade", max_length=150, unique=True)
+    nome = models.CharField("Nome da Entidade", max_length=180, unique=True)
     sigla = models.CharField(
         "Sigla ou Nome Curto",
-        max_length=35,
+        max_length=40,
         blank=True,
-        help_text="Ex.: Sopão do Bem, Pastoral da Rua, Ação Solidária.",
+        help_text="Ex.: ASFS, ASCOMGA, COOPEREDE, Renova-me.",
     )
-    slug = models.SlugField("Slug", max_length=170, unique=True, blank=True)
+    slug = models.SlugField("Slug", max_length=190, unique=True, blank=True)
     natureza = models.CharField(
         "Natureza da Iniciativa",
         max_length=30,
         choices=Natureza.choices,
-        default=Natureza.VOLUNTARIA,
+        default=Natureza.ASSOCIACAO,
     )
     eh_voluntaria = models.BooleanField(
         "Trabalho Voluntário",
         default=True,
-        help_text="Indica se a atuação é conduzida de forma voluntária.",
+        help_text="Indica se a atuação é conduzida majoritariamente de forma voluntária.",
     )
     descricao = models.TextField(
         "Apresentação Breve",
@@ -74,15 +77,45 @@ class Entidade(models.Model):
         help_text="Resumo público do trabalho realizado. Evite dados pessoais (LGPD).",
     )
     itens_fornecidos = models.CharField(
-        "Alimentos Distribuídos",
-        max_length=200,
-        help_text="Ex.: Sopão, mingau, marmita solidária, café com pão.",
+        "Tipo de Alimento que Oferta",
+        max_length=240,
+        help_text="Ex.: Quentinhas, almoço, jantar, sopa, mingau, leite do PAA, cestas básicas.",
+    )
+    endereco_sede = models.CharField(
+        "Onde Fica Localizada (Endereço / Sede)",
+        max_length=220,
+        blank=True,
+        validators=[validar_sem_cpf_lgpd],
+        help_text="Endereço institucional da sede ou referência de localização (sem dados residenciais privados — LGPD).",
     )
     bairro_base = models.CharField(
-        "Bairro de Referência da Sede/Base",
+        "Bairro / Distrito da Sede",
         max_length=100,
         blank=True,
-        help_text="Apenas o bairro ou região geral (sem endereço residencial — LGPD).",
+        help_text="Bairro ou distrito principal onde a instituição está situada em Feira de Santana.",
+    )
+    atende_na_sede = models.BooleanField(
+        "Distribui na Própria Sede",
+        default=False,
+        help_text="Marque quando as refeições ou alimentos são entregues diretamente na sede da instituição.",
+    )
+    locais_distribuicao_resumo = models.TextField(
+        "Onde Distribui as Refeições / Alimentos",
+        blank=True,
+        validators=[validar_sem_cpf_lgpd],
+        help_text="Bairros, comunidades, unidades de saúde atendidas ou indicação de atendimento na sede.",
+    )
+    frequencia_atuacao = models.CharField(
+        "Dias da Semana / Frequência de Oferta",
+        max_length=180,
+        blank=True,
+        help_text="Ex.: Terças, quintas e sextas · ou: Conforme disponibilidade de insumos e doações.",
+    )
+    quantidade_ofertada = models.CharField(
+        "Quantidade de Alimento Ofertado",
+        max_length=120,
+        blank=True,
+        help_text="Ex.: 200 refeições, 116 refeições, ou conforme arrecadação.",
     )
     canal_publico = models.CharField(
         "Canal Público / Rede Social",
@@ -95,6 +128,16 @@ class Entidade(models.Model):
         "E-mail Institucional Público",
         blank=True,
         help_text="Opcional. Informe apenas e-mail institucional autorizado.",
+    )
+    pendente_confirmacao = models.BooleanField(
+        "Pendente de Confirmação Cadastral",
+        default=False,
+        help_text="Sinaliza à equipe administrativa que dados manuscritos/parciais aguardam confirmação com a instituição.",
+    )
+    observacoes_internas = models.TextField(
+        "Observações Cadastrais Internas",
+        blank=True,
+        help_text="Visível apenas no Painel Gestor e Django Admin (ex.: notas de transcrição e conferência).",
     )
     ativa = models.BooleanField("Ativa", default=True)
     criado_em = models.DateTimeField("Criado em", auto_now_add=True)
@@ -114,6 +157,8 @@ class Entidade(models.Model):
         super().clean()
         validar_sem_cpf_lgpd(self.nome)
         validar_sem_cpf_lgpd(self.descricao)
+        validar_sem_cpf_lgpd(self.endereco_sede)
+        validar_sem_cpf_lgpd(self.locais_distribuicao_resumo)
         validar_sem_cpf_lgpd(self.canal_publico)
 
     def save(self, *args, **kwargs):
@@ -125,11 +170,14 @@ class Entidade(models.Model):
 class LocalAtuacao(models.Model):
     class TipoLocal(models.TextChoices):
         UPA = "UPA", "UPA (Unidade de Pronto Atendimento)"
-        HOSPITAL = "HOSPITAL", "Hospital Público / Policlínica"
+        HOSPITAL = "HOSPITAL", "Hospital Público / Policlínica / UNACON"
+        SEDE = "SEDE", "Sede de Entidade / Cozinha Comunitária"
+        COMUNIDADE = "COMUNIDADE", "Bairro / Comunidade Vulnerável"
+        CONDOMINIO = "CONDOMINIO", "Condomínio / Residencial MCMV"
+        ZONA_RURAL = "ZONA_RURAL", "Povoado / Comunidade Rural"
         PRACA = "PRACA", "Praça / Espaço Público"
         TERMINAL = "TERMINAL", "Rodoviária / Terminal de Transbordo"
-        COMUNIDADE = "COMUNIDADE", "Bairro / Comunidade Vulnerável"
-        VIADUTO = "VIADUTO", "Viaduto / Ponto de Concentração"
+        VIADUTO = "VIADUTO", "Viaduto / Via Pública"
         PONTO_APOIO = "PONTO_APOIO", "Ponto de Apoio / Abrigo"
         OUTRO = "OUTRO", "Outro Local"
 
@@ -254,12 +302,14 @@ class AgendaAcao(models.Model):
         MADRUGADA = "MADRUGADA", "Madrugada (23h às 04h59)"
 
     class TipoAlimentacao(models.TextChoices):
+        MARMITA = "MARMITA", "Quentinha / Marmita / Refeição"
         SOPAO = "SOPAO", "Sopão"
         MINGAU = "MINGAU", "Mingau"
         SOPAO_MINGAU = "SOPAO_MINGAU", "Sopão e Mingau"
-        MARMITA = "MARMITA", "Marmita / Refeição"
-        CAFE_LANCHE = "CAFE_LANCHE", "Café, Pão e Lanche"
-        CESTA_ALIMENTOS = "CESTA_ALIMENTOS", "Alimentos / Cesta Solidária"
+        CAFE_LANCHE = "CAFE_LANCHE", "Café, Pão, Cuscuz, Lanches e Frutas"
+        CESTA_ALIMENTOS = "CESTA_ALIMENTOS", "Cesta Básica / Kit de Alimentos"
+        LEITE_CESTA = "LEITE_CESTA", "Leite (PAA) e Complementos"
+        PRODUCAO_REGIONAL = "PRODUCAO_REGIONAL", "Panificação / Comidas Tradicionais"
         OUTRO = "OUTRO", "Outro"
 
     entidade = models.ForeignKey(

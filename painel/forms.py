@@ -35,28 +35,62 @@ class EntidadeForm(EstilizadoFormMixin, forms.ModelForm):
             "sigla",
             "natureza",
             "eh_voluntaria",
-            "itens_fornecidos",
+            "endereco_sede",
             "bairro_base",
+            "atende_na_sede",
+            "itens_fornecidos",
+            "quantidade_ofertada",
+            "frequencia_atuacao",
+            "locais_distribuicao_resumo",
             "descricao",
             "canal_publico",
             "email_institucional",
+            "pendente_confirmacao",
+            "observacoes_internas",
             "ativa",
         ]
         widgets = {
+            "endereco_sede": forms.TextInput(
+                attrs={"placeholder": "Ex.: Rua da Concórdia, nº 265-C — Queimadinha"}
+            ),
+            "bairro_base": forms.TextInput(
+                attrs={"placeholder": "Ex.: Queimadinha, George Américo, Tiquaruçu"}
+            ),
+            "itens_fornecidos": forms.TextInput(
+                attrs={
+                    "placeholder": "Ex.: Quentinhas, sopa, mingau, leite do PAA, cestas básicas"
+                }
+            ),
+            "quantidade_ofertada": forms.TextInput(
+                attrs={
+                    "placeholder": "Ex.: 200 refeições, 116 refeições ou conforme arrecadação"
+                }
+            ),
+            "frequencia_atuacao": forms.TextInput(
+                attrs={
+                    "placeholder": "Ex.: Terça, quarta e quinta · ou: Quando há insumos"
+                }
+            ),
+            "locais_distribuicao_resumo": forms.Textarea(
+                attrs={
+                    "rows": 2,
+                    "placeholder": "Ex.: Na sede; ou: Conceição, Aeroporto e Alto do Rosário",
+                }
+            ),
             "descricao": forms.Textarea(
                 attrs={
                     "rows": 3,
                     "placeholder": "Resumo institucional das ações solidárias (sem dados pessoais sensíveis — LGPD).",
                 }
             ),
-            "itens_fornecidos": forms.TextInput(
-                attrs={"placeholder": "Ex.: Sopão, mingau, pão e café"}
-            ),
-            "bairro_base": forms.TextInput(
-                attrs={"placeholder": "Ex.: Kalilândia, Mangabeira, Centro"}
-            ),
             "canal_publico": forms.TextInput(
-                attrs={"placeholder": "Ex.: @sopaodobemfsa ou site institucional"}
+                attrs={"placeholder": "Ex.: @instagram ou site institucional"}
+            ),
+            "observacoes_internas": forms.Textarea(
+                attrs={
+                    "rows": 2,
+                    "placeholder": "Anotações internas da equipe administrativa (ex.: confirmar número do imóvel).",
+                }
             ),
         }
 

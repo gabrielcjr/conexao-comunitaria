@@ -32,13 +32,28 @@ class EntidadeAdmin(admin.ModelAdmin):
         "nome",
         "sigla",
         "natureza",
-        "eh_voluntaria",
-        "itens_fornecidos",
         "bairro_base",
+        "atende_na_sede",
+        "quantidade_ofertada",
+        "pendente_confirmacao",
         "ativa",
     )
-    list_filter = ("ativa", "eh_voluntaria", "natureza")
-    search_fields = ("nome", "sigla", "itens_fornecidos", "bairro_base")
+    list_filter = (
+        "ativa",
+        "pendente_confirmacao",
+        "atende_na_sede",
+        "eh_voluntaria",
+        "natureza",
+    )
+    search_fields = (
+        "nome",
+        "sigla",
+        "endereco_sede",
+        "bairro_base",
+        "itens_fornecidos",
+        "locais_distribuicao_resumo",
+        "frequencia_atuacao",
+    )
     prepopulated_fields = {"slug": ("nome",)}
     readonly_fields = ("criado_em", "atualizado_em")
     actions = [acao_ativar_entidades, acao_desativar_entidades]
@@ -56,11 +71,23 @@ class EntidadeAdmin(admin.ModelAdmin):
             },
         ),
         (
-            "Atuação e Alimentos Distribuídos",
+            "Localização da Sede e Abrangência",
+            {
+                "fields": (
+                    "endereco_sede",
+                    "bairro_base",
+                    "atende_na_sede",
+                    "locais_distribuicao_resumo",
+                )
+            },
+        ),
+        (
+            "Oferta de Alimentos, Frequência e Quantidade",
             {
                 "fields": (
                     "itens_fornecidos",
-                    "bairro_base",
+                    "quantidade_ofertada",
+                    "frequencia_atuacao",
                     "descricao",
                 )
             },
@@ -76,8 +103,16 @@ class EntidadeAdmin(admin.ModelAdmin):
             },
         ),
         (
-            "Situação e Datas",
-            {"fields": ("ativa", "criado_em", "atualizado_em")},
+            "Conferência Cadastral (Uso Interno) e Datas",
+            {
+                "fields": (
+                    "ativa",
+                    "pendente_confirmacao",
+                    "observacoes_internas",
+                    "criado_em",
+                    "atualizado_em",
+                )
+            },
         ),
     )
 
