@@ -35,10 +35,25 @@
         <div>
           <label class="block text-xs font-bold text-stone-700 mb-1">{{ form.natureza.label }}</label>
           {{ form.natureza }}
+          {% if form.natureza.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.natureza.errors|striptags }}</p>{% endif %}
         </div>
         <div>
           <label class="block text-xs font-bold text-stone-700 mb-1">{{ form.bairro_base.label }}</label>
           {{ form.bairro_base }}
+          {% if form.bairro_base.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.bairro_base.errors|striptags }}</p>{% endif %}
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-bold text-stone-700 mb-1">{{ form.endereco_sede.label }}</label>
+          {{ form.endereco_sede }}
+          {% if form.endereco_sede.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.endereco_sede.errors|striptags }}</p>{% endif %}
+        </div>
+        <div class="pb-2.5">
+          <label class="inline-flex items-center gap-2 text-xs font-bold text-stone-800 cursor-pointer">
+            {{ form.atende_na_sede }} <span>{{ form.atende_na_sede.label }}</span>
+          </label>
         </div>
       </div>
 
@@ -46,6 +61,25 @@
         <label class="block text-xs font-bold text-stone-700 mb-1">{{ form.itens_fornecidos.label }} *</label>
         {{ form.itens_fornecidos }}
         {% if form.itens_fornecidos.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.itens_fornecidos.errors|striptags }}</p>{% endif %}
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-bold text-stone-700 mb-1">{{ form.frequencia_atuacao.label }}</label>
+          {{ form.frequencia_atuacao }}
+          {% if form.frequencia_atuacao.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.frequencia_atuacao.errors|striptags }}</p>{% endif %}
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-stone-700 mb-1">{{ form.quantidade_ofertada.label }}</label>
+          {{ form.quantidade_ofertada }}
+          {% if form.quantidade_ofertada.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.quantidade_ofertada.errors|striptags }}</p>{% endif %}
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-stone-700 mb-1">{{ form.locais_distribuicao_resumo.label }}</label>
+        {{ form.locais_distribuicao_resumo }}
+        {% if form.locais_distribuicao_resumo.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.locais_distribuicao_resumo.errors|striptags }}</p>{% endif %}
       </div>
 
       <div>
@@ -64,6 +98,21 @@
           <label class="block text-xs font-bold text-stone-700 mb-1">{{ form.email_institucional.label }}</label>
           {{ form.email_institucional }}
           {% if form.email_institucional.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.email_institucional.errors|striptags }}</p>{% endif %}
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-stone-50 border border-stone-200 p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-stone-700">Controle Interno da Equipe Gestora</span>
+          <span class="text-[11px] font-semibold text-stone-500">Não exibido ao público</span>
+        </div>
+        <label class="inline-flex items-center gap-2 text-xs font-bold text-amber-900 cursor-pointer">
+          {{ form.pendente_confirmacao }} <span>{{ form.pendente_confirmacao.label }}</span>
+        </label>
+        <div>
+          <label class="block text-xs font-bold text-stone-700 mb-1">{{ form.observacoes_internas.label }}</label>
+          {{ form.observacoes_internas }}
+          {% if form.observacoes_internas.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.observacoes_internas.errors|striptags }}</p>{% endif %}
         </div>
       </div>
 

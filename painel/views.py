@@ -66,6 +66,9 @@ def dashboard(request):
     context = {
         "total_entidades": Entidade.objects.count(),
         "entidades_ativas": Entidade.objects.filter(ativa=True).count(),
+        "entidades_pendentes": Entidade.objects.filter(
+            pendente_confirmacao=True
+        ).count(),
         "total_locais": LocalAtuacao.objects.count(),
         "total_agendas": AgendaAcao.objects.filter(ativa=True).count(),
         "contagem_status": panorama["contagem_status"],
@@ -84,12 +87,17 @@ def dashboard(request):
 @equipe_administrativa_obrigatoria
 def entidades_lista(request):
     busca = (request.GET.get("q") or "").strip()
-    qs = Entidade.objects.all().order_by("-ativa", "nome")
+    pendentes = (request.GET.get("pendentes") or "").strip() == "1"
+    qs = Entidade.objects.all().order_by("-ativa", "pendente_confirmacao", "nome")
+    if pendentes:
+        qs = qs.filter(pendente_confirmacao=True)
     if busca:
         qs = qs.filter(
             Q(nome__icontains=busca)
             | Q(sigla__icontains=busca)
+            | Q(endereco_sede__icontains=busca)
             | Q(itens_fornecidos__icontains=busca)
+            | Q(locais_distribuicao_resumo__icontains=busca)
             | Q(bairro_base__icontains=busca)
         )
     paginator = Paginator(qs, 25)
@@ -97,7 +105,15 @@ def entidades_lista(request):
     return render(
         request,
         "painel/entidades_lista.html",
-        {"entidades": page_obj, "page_obj": page_obj, "busca": busca},
+        {
+            "entidades": page_obj,
+            "page_obj": page_obj,
+            "busca": busca,
+            "pendentes": pendentes,
+            "total_pendentes": Entidade.objects.filter(
+                pendente_confirmacao=True
+            ).count(),
+        },
     )
 
 

@@ -22,6 +22,11 @@
       <p class="text-xs font-bold uppercase text-stone-500">Entidades Ativas</p>
       <p class="mt-2 text-3xl font-extrabold text-stone-900">{{ entidades_ativas }}</p>
       <p class="text-xs text-stone-400 mt-1">de {{ total_entidades }} cadastradas</p>
+      {% if entidades_pendentes %}
+        <a href="{% url 'painel:entidades_lista' %}?pendentes=1" class="mt-1.5 inline-block text-xs font-bold text-amber-700 hover:underline">
+          ⏳ {{ entidades_pendentes }} pendente(s) de confirmação &rarr;
+        </a>
+      {% endif %}
     </div>
     <div class="rounded-2xl bg-white border border-emerald-200 p-5">
       <p class="text-xs font-bold uppercase text-emerald-700">Locais Assistidos</p>

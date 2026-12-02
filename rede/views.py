@@ -312,6 +312,7 @@ def grade_agendas(request):
 def lista_entidades(request):
     natureza = (request.GET.get("natureza") or "").strip()
     voluntaria = (request.GET.get("voluntaria") or "").strip()
+    na_sede = (request.GET.get("na_sede") or "").strip() == "1"
     busca = (request.GET.get("q") or "").strip()
 
     qs = (
@@ -336,11 +337,16 @@ def lista_entidades(request):
         qs = qs.filter(eh_voluntaria=True)
     elif voluntaria == "0":
         qs = qs.filter(eh_voluntaria=False)
+    if na_sede:
+        qs = qs.filter(atende_na_sede=True)
     if busca:
         qs = qs.filter(
             Q(nome__icontains=busca)
             | Q(sigla__icontains=busca)
+            | Q(endereco_sede__icontains=busca)
             | Q(itens_fornecidos__icontains=busca)
+            | Q(locais_distribuicao_resumo__icontains=busca)
+            | Q(frequencia_atuacao__icontains=busca)
             | Q(bairro_base__icontains=busca)
         )
 
@@ -615,7 +621,10 @@ def busca_global(request):
             .filter(
                 Q(nome__icontains=termo)
                 | Q(sigla__icontains=termo)
+                | Q(endereco_sede__icontains=termo)
                 | Q(itens_fornecidos__icontains=termo)
+                | Q(locais_distribuicao_resumo__icontains=termo)
+                | Q(frequencia_atuacao__icontains=termo)
                 | Q(bairro_base__icontains=termo)
             )
             .order_by("nome")[:20]
