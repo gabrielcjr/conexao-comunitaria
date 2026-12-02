@@ -38,8 +38,8 @@
           hx-push-url="true"
           hx-trigger="change, submit"
           class="no-print rounded-2xl bg-white border border-stone-200 p-4 sm:p-5 shadow-xs mb-6">
-      <input type="hidden" name="semana" value="{{ calendario.semana_iso }}">
-      <input type="hidden" name="modo" value="{{ modo }}">
+      <input type="hidden" id="cal-input-semana" name="semana" value="{{ calendario.semana_iso }}">
+      <input type="hidden" id="cal-input-modo" name="modo" value="{{ modo }}">
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
         <div>

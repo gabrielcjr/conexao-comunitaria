@@ -1,3 +1,7 @@
+{% if request.htmx %}
+  <input type="hidden" id="cal-input-semana" name="semana" value="{{ calendario.semana_iso }}" hx-swap-oob="true">
+  <input type="hidden" id="cal-input-modo" name="modo" value="{{ modo }}" hx-swap-oob="true">
+{% endif %}
 <div class="space-y-5 print-area">
   <!-- Cabeçalho apenas para Impressão -->
   <div class="hidden print-only border-b border-stone-300 pb-3 mb-4">

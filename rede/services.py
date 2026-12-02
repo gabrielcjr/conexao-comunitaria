@@ -112,6 +112,7 @@ def sugerir_locais_desassistidos(
     *,
     turno: str | None = None,
     dia_semana: int | None = None,
+    data_especifica: date | None = None,
     excluir_local_ids: Iterable[int] = (),
     hoje: date | None = None,
     limite: int = 4,
@@ -124,7 +125,18 @@ def sugerir_locais_desassistidos(
     agendas_qs = buscar_agendas_vigentes(hoje=ref)
     if turno:
         agendas_qs = agendas_qs.filter(turno=turno)
-    if dia_semana is not None:
+    if data_especifica is not None:
+        agendas_qs = agendas_qs.filter(
+            Q(
+                frequencia=AgendaAcao.Frequencia.SEMANAL,
+                dia_semana=data_especifica.weekday(),
+            )
+            | Q(
+                frequencia=AgendaAcao.Frequencia.PONTUAL,
+                data_especifica=data_especifica,
+            )
+        )
+    elif dia_semana is not None:
         agendas_qs = agendas_qs.filter(dia_semana=dia_semana)
 
     locais_ja_ocupados_ids = set(agendas_qs.values_list("local_id", flat=True))
@@ -136,6 +148,33 @@ def sugerir_locais_desassistidos(
         .order_by("-necessita_assistencia_urgente", "nome")[:limite]
     )
     return candidatos
+
+
+def agendas_colidem_na_janela(a: AgendaAcao, b: AgendaAcao) -> bool:
+    """
+    Verifica se duas ações colidem exatamente no mesmo local, turno e janela temporal.
+    Duas ações PONTUAIS só colidem se ocorrerem na mesma `data_especifica`.
+    """
+    if a.local_id != b.local_id or a.turno != b.turno:
+        return False
+
+    if (
+        a.frequencia == AgendaAcao.Frequencia.PONTUAL
+        and b.frequencia == AgendaAcao.Frequencia.PONTUAL
+    ):
+        return bool(a.data_especifica and a.data_especifica == b.data_especifica)
+
+    dia_a = (
+        a.data_especifica.weekday()
+        if a.frequencia == AgendaAcao.Frequencia.PONTUAL and a.data_especifica
+        else a.dia_semana
+    )
+    dia_b = (
+        b.data_especifica.weekday()
+        if b.frequencia == AgendaAcao.Frequencia.PONTUAL and b.data_especifica
+        else b.dia_semana
+    )
+    return dia_a is not None and dia_a == dia_b
 
 
 def verificar_sobreposicao_candidata(
@@ -205,6 +244,7 @@ def verificar_sobreposicao_candidata(
         sugestoes = sugerir_locais_desassistidos(
             turno=turno,
             dia_semana=dia_efetivo,
+            data_especifica=data_especifica,
             excluir_local_ids=[local.pk],
             hoje=ref,
         )

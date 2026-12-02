@@ -49,9 +49,6 @@
             hx-push-url="true"
             hx-trigger="change, submit"
             class="p-4 sm:p-5 border-t border-stone-100 lg:border-t-0">
-        {% if filtros.atalho %}
-          <input type="hidden" name="atalho" value="{{ filtros.atalho }}">
-        {% endif %}
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
           <div>
             <label for="mapa-filtro-status" class="block text-xs font-bold text-stone-600 mb-1">Status de Cobertura</label>
@@ -145,7 +142,7 @@
       </button>
       <button type="button" id="btn-tab-lista" onclick="window.alternarAbaMapaMobile('lista')"
               class="flex-1 rounded-xl py-2.5 text-stone-600 cursor-pointer">
-        📋 Ver Lista ({{ total_locais_filtrados }})
+        📋 Ver Lista (<span id="contador-lista-mobile">{{ total_locais_filtrados }}</span>)
       </button>
     </div>
 
@@ -240,6 +237,10 @@
               .then(function (r) { return r.json(); })
               .then(function (data) {
                 instancia.renderizarLocais(data.locais || [], true);
+                var cnt = document.getElementById("contador-lista-mobile");
+                if (cnt && typeof data.total === "number") {
+                  cnt.textContent = data.total;
+                }
               });
           }
         });

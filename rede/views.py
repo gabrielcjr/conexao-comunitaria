@@ -10,6 +10,7 @@ from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET
+from django.views.decorators.vary import vary_on_headers
 
 from rede.ical import (
     gerar_conteudo_ical,
@@ -20,6 +21,7 @@ from rede.models import AgendaAcao, Entidade, LocalAtuacao
 from rede.services import (
     META_STATUS_COBERTURA,
     StatusCobertura,
+    agendas_colidem_na_janela,
     buscar_agendas_vigentes,
     construir_panorama_territorial,
     mapear_sobreposicoes_vigentes,
@@ -71,13 +73,18 @@ def _filtrar_locais_enriquecidos(
     entidade_int = int(entidade_filtro) if entidade_filtro.isdigit() else None
 
     if atalho == "agora":
-        dia_int = timezone.localdate().weekday()
-        turno_filtro = turno_atual_por_hora()
+        if dia_int is None:
+            dia_int = timezone.localdate().weekday()
+        if not turno_filtro:
+            turno_filtro = turno_atual_por_hora()
     elif atalho == "hoje_noite":
-        dia_int = timezone.localdate().weekday()
-        turno_filtro = AgendaAcao.Turno.NOITE
+        if dia_int is None:
+            dia_int = timezone.localdate().weekday()
+        if not turno_filtro:
+            turno_filtro = AgendaAcao.Turno.NOITE
     elif atalho == "hoje":
-        dia_int = timezone.localdate().weekday()
+        if dia_int is None:
+            dia_int = timezone.localdate().weekday()
 
     filtrados = []
     for loc in locais:
@@ -183,9 +190,26 @@ def home(request):
 
 
 @require_GET
+@vary_on_headers("HX-Request")
 def mapa_cobertura(request):
     panorama = construir_panorama_territorial()
     locais_filtrados = _filtrar_locais_enriquecidos(panorama["locais"], request.GET)
+
+    filtros_efetivos = request.GET.copy()
+    atalho = (filtros_efetivos.get("atalho") or "").strip()
+    if atalho == "agora":
+        if not (filtros_efetivos.get("dia_semana") or "").strip():
+            filtros_efetivos["dia_semana"] = str(timezone.localdate().weekday())
+        if not (filtros_efetivos.get("turno") or "").strip():
+            filtros_efetivos["turno"] = turno_atual_por_hora()
+    elif atalho == "hoje_noite":
+        if not (filtros_efetivos.get("dia_semana") or "").strip():
+            filtros_efetivos["dia_semana"] = str(timezone.localdate().weekday())
+        if not (filtros_efetivos.get("turno") or "").strip():
+            filtros_efetivos["turno"] = AgendaAcao.Turno.NOITE
+    elif atalho == "hoje":
+        if not (filtros_efetivos.get("dia_semana") or "").strip():
+            filtros_efetivos["dia_semana"] = str(timezone.localdate().weekday())
 
     context = {
         "locais": locais_filtrados,
@@ -197,7 +221,7 @@ def mapa_cobertura(request):
         "turnos": AgendaAcao.Turno.choices,
         "dias_semana": AgendaAcao.DiaSemana.choices,
         "entidades": Entidade.objects.filter(ativa=True).order_by("nome"),
-        "filtros": request.GET,
+        "filtros": filtros_efetivos,
         "locais_mapa_json": [_serializar_local_mapa(loc) for loc in locais_filtrados],
         "centro_lat": settings.FEIRA_DE_SANTANA_LAT,
         "centro_lng": settings.FEIRA_DE_SANTANA_LNG,
@@ -231,6 +255,7 @@ def api_mapa_locais(request):
 
 
 @require_GET
+@vary_on_headers("HX-Request")
 def grade_agendas(request):
     agendas_todas = list(buscar_agendas_vigentes())
     alertas, sobrepostas_ids, _ = mapear_sobreposicoes_vigentes(agendas_todas)
@@ -411,30 +436,26 @@ def detalhe_local(request, slug: str):
         request.build_absolute_uri(),
     )
 
-    # Constrói matriz visual Turno x Dia da Semana para mostrar vagas livres vs ocupadas
+    # Constrói matriz visual Turno x Dia da Semana alinhada com a semana do calendário
     matriz_turnos = []
-    for turno_cod, turno_nome in AgendaAcao.Turno.choices:
+    for linha in calendario["linhas_turnos"]:
         colunas_dias = []
-        for dia_cod, dia_nome in AgendaAcao.DiaSemana.choices:
-            acoes_celula = [
-                ag
-                for ag in acoes_local
-                if ag.turno == turno_cod and ag.dia_semana == dia_cod
-            ]
+        for cel in linha["celulas"]:
+            acoes_celula = cel["acoes"]
             entidades_distintas = {ag.entidade_id for ag in acoes_celula}
             colunas_dias.append(
                 {
-                    "dia_cod": dia_cod,
-                    "dia_nome": dia_nome,
+                    "dia_cod": cel["dia_semana"],
+                    "dia_nome": cel["dia_nome"],
                     "acoes": acoes_celula,
-                    "livre": len(acoes_celula) == 0,
+                    "livre": cel["livre"],
                     "sobreposto": len(entidades_distintas) >= 2,
                 }
             )
         matriz_turnos.append(
             {
-                "turno_cod": turno_cod,
-                "turno_nome": turno_nome,
+                "turno_cod": linha["turno_cod"],
+                "turno_nome": linha["turno_nome"],
                 "dias": colunas_dias,
             }
         )
@@ -461,6 +482,7 @@ def _montar_querystring_sem(params, ignorar: tuple[str, ...]) -> str:
 
 
 @require_GET
+@vary_on_headers("HX-Request")
 def calendario_semanal(request):
     modo = (request.GET.get("modo") or "turnos").strip()
     if modo not in {"turnos", "horarios"}:
@@ -515,10 +537,7 @@ def detalhe_acao_modal(request, pk: int):
     concorrentes = [
         outra
         for outra in agendas_todas
-        if outra.local_id == ag.local_id
-        and outra.turno == ag.turno
-        and outra.dia_semana == ag.dia_semana
-        and outra.entidade_id != ag.entidade_id
+        if agendas_colidem_na_janela(ag, outra) and outra.entidade_id != ag.entidade_id
     ]
 
     return render(
@@ -527,7 +546,10 @@ def detalhe_acao_modal(request, pk: int):
         {
             "acao": ag,
             "concorrentes": concorrentes,
-            "whatsapp_url": gerar_texto_whatsapp_acao(ag),
+            "whatsapp_url": gerar_texto_whatsapp_acao(
+                ag,
+                base_url=request.build_absolute_uri("/")[:-1],
+            ),
         },
     )
 
@@ -567,6 +589,7 @@ def ical_geral(request):
     conteudo = gerar_conteudo_ical(
         agendas,
         nome_calendario="Conexão Comunitária — Feira de Santana",
+        base_url=request.build_absolute_uri("/")[:-1],
     )
     resp = HttpResponse(conteudo, content_type="text/calendar; charset=utf-8")
     resp["Content-Disposition"] = 'attachment; filename="conexao-comunitaria-feira.ics"'
@@ -584,6 +607,7 @@ def ical_entidade(request, slug: str):
     conteudo = gerar_conteudo_ical(
         agendas,
         nome_calendario=f"{entidade.nome} — Conexão Comunitária",
+        base_url=request.build_absolute_uri("/")[:-1],
     )
     resp = HttpResponse(conteudo, content_type="text/calendar; charset=utf-8")
     resp["Content-Disposition"] = f'attachment; filename="agenda-{entidade.slug}.ics"'
@@ -601,6 +625,7 @@ def ical_local(request, slug: str):
     conteudo = gerar_conteudo_ical(
         agendas,
         nome_calendario=f"{local.nome} — Conexão Comunitária",
+        base_url=request.build_absolute_uri("/")[:-1],
     )
     resp = HttpResponse(conteudo, content_type="text/calendar; charset=utf-8")
     resp["Content-Disposition"] = f'attachment; filename="local-{local.slug}.ics"'
@@ -689,7 +714,7 @@ def pwa_manifest(request):
 @require_GET
 def pwa_service_worker(request):
     js = """
-const CACHE_NAME = "conexao-fsa-public-v1";
+const CACHE_NAME = "conexao-fsa-public-v2";
 const PUBLIC_SHELL = [
   "/",
   "/agendas/",
@@ -720,9 +745,16 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
+  if (req.headers.get("HX-Request")) return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/painel/") || url.pathname.startsWith("/admin/")) return;
+  if (
+    url.pathname.startsWith("/painel/") ||
+    url.pathname.startsWith("/admin/") ||
+    url.pathname.startsWith("/api/") ||
+    url.pathname === "/healthz/" ||
+    url.pathname.endsWith(".ics")
+  ) return;
 
   event.respondWith(
     fetch(req)
