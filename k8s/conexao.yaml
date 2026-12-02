@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: web
-          image: gacarneirojrx/conexao-comunitaria:77a0e6750ba41d72076689db2cb7342d41b8a3ee
+          image: gacarneirojrx/conexao-comunitaria:0c67740bdf538c0ca6ae44716a98a0edb890147e
           imagePullPolicy: Always
           envFrom:
             - secretRef:
