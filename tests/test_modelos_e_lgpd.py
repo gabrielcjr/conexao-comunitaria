@@ -21,6 +21,47 @@ class TestModelosELgpd:
             entidade.full_clean()
         assert "LGPD" in str(exc.value)
 
+    def test_bloqueia_cpf_em_endereco_sede_e_locais_distribuicao(self):
+        ent_sede = Entidade(
+            nome="Associação Teste Sede",
+            itens_fornecidos="Quentinhas",
+            endereco_sede="Rua A, nº 10 — Resp. 111.222.333-44",
+        )
+        with pytest.raises(ValidationError) as exc_sede:
+            ent_sede.full_clean()
+        assert "LGPD" in str(exc_sede.value)
+
+        ent_dist = Entidade(
+            nome="Associação Teste Distribuição",
+            itens_fornecidos="Sopão",
+            locais_distribuicao_resumo="Entrega para cadastro 99988877766",
+        )
+        with pytest.raises(ValidationError) as exc_dist:
+            ent_dist.full_clean()
+        assert "LGPD" in str(exc_dist.value)
+
+    def test_novos_campos_cadastrais_piloto_entidade(self):
+        ent = Entidade.objects.create(
+            nome="Associação Comunitária Vila Solidária",
+            sigla="ACVS",
+            natureza=Entidade.Natureza.ASSOCIACAO,
+            eh_voluntaria=True,
+            endereco_sede="Rua Eva, nº 30 — Pedra Ferrada",
+            bairro_base="Pedra Ferrada",
+            atende_na_sede=True,
+            itens_fornecidos="Refeições completas",
+            locais_distribuicao_resumo="Na própria sede e comunidades vizinhas",
+            frequencia_atuacao="Quartas, quintas e sextas-feiras",
+            quantidade_ofertada="116 refeições",
+            pendente_confirmacao=True,
+            observacoes_internas="Confirmar complemento do número na próxima visita.",
+        )
+        ent.full_clean()
+        assert ent.atende_na_sede is True
+        assert ent.quantidade_ofertada == "116 refeições"
+        assert ent.pendente_confirmacao is True
+        assert str(ent) == "Associação Comunitária Vila Solidária (ACVS)"
+
     def test_suporta_entidades_voluntarias_e_nao_voluntarias(
         self, entidade_sopao, entidade_institucional
     ):

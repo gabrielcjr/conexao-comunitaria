@@ -73,6 +73,46 @@ class TestControleAcessoEPaginasPublicas:
         assert resp_post.status_code == 403
         assert not Entidade.objects.filter(nome="Tentativa Não Autorizada").exists()
 
+    def test_observacoes_internas_visiveis_no_painel_e_ocultas_ao_publico(
+        self, client, client_admin
+    ):
+        nota_secreta = "NOTA_INTERNA_CONFIDENCIAL_CONFERIR_MANUSCRITO_987"
+        ent = Entidade.objects.create(
+            nome="Instituto Teste Transparência",
+            sigla="ITT",
+            natureza=Entidade.Natureza.INSTITUTO,
+            itens_fornecidos="Marmitas e frutas",
+            endereco_sede="Rua das Palmeiras, nº 50 — Mangabeira",
+            atende_na_sede=True,
+            locais_distribuicao_resumo="Na própria sede",
+            frequencia_atuacao="Segunda a sexta",
+            quantidade_ofertada="120 refeições",
+            pendente_confirmacao=True,
+            observacoes_internas=nota_secreta,
+            ativa=True,
+        )
+
+        # Páginas públicas exibem campos institucionais, mas NUNCA observacoes_internas
+        for url_pub in [
+            reverse("rede:entidades"),
+            reverse("rede:entidades") + "?na_sede=1",
+            reverse("rede:detalhe_entidade", args=[ent.slug]),
+        ]:
+            resp_pub = client.get(url_pub)
+            assert resp_pub.status_code == 200
+            html_pub = resp_pub.content.decode("utf-8")
+            assert "120 refeições" in html_pub
+            assert nota_secreta not in html_pub
+
+        # Painel administrativo exibe observacoes_internas e filtra pendentes=1
+        resp_painel = client_admin.get(
+            reverse("painel:entidades_lista") + "?pendentes=1"
+        )
+        assert resp_painel.status_code == 200
+        html_painel = resp_painel.content.decode("utf-8")
+        assert nota_secreta in html_painel
+        assert "Confirmar dados" in html_painel
+
 
 @pytest.mark.django_db
 class TestApiMapaHtmxESeed:
@@ -132,22 +172,48 @@ class TestApiMapaHtmxESeed:
         assert local_comunidade_desassistida.nome in conteudo
 
     def test_comando_seed_feira_idempotente_e_refresh(self):
-        call_command("seed_feira")
+        # Simula fixture demonstrativa antiga que deve ser removida no --refresh
+        Entidade.objects.create(
+            nome="Projeto Sopão & Mingau Fraterno",
+            itens_fornecidos="Sopão demonstrativo antigo",
+        )
+
+        call_command("seed_feira", "--refresh")
+        assert not Entidade.objects.filter(
+            nome="Projeto Sopão & Mingau Fraterno"
+        ).exists()
+
         qtd_entidades = Entidade.objects.count()
+        qtd_ativas = Entidade.objects.filter(ativa=True).count()
         qtd_locais = LocalAtuacao.objects.count()
         qtd_agendas = AgendaAcao.objects.count()
-        assert qtd_entidades >= 4
-        assert qtd_locais >= 8
-        assert qtd_agendas >= 7
 
-        # Segunda execução sem duplicar registros
+        assert qtd_entidades == 25
+        assert qtd_ativas == 24
+        assert qtd_locais >= 25
+        assert qtd_agendas >= 40
+
+        vila_feliz = Entidade.objects.get(
+            nome="Associação Comunitária Rural de Vila Feliz"
+        )
+        assert vila_feliz.quantidade_ofertada == "116 refeições"
+        assert vila_feliz.atende_na_sede is True
+
+        feira_ix = Entidade.objects.get(
+            nome="Associação Residencial de Moradores do Conjunto Feira IX"
+        )
+        assert feira_ix.quantidade_ofertada == "200 refeições"
+
+        # Garante que nenhuma entidade ativa exponha nome pessoal da planilha (LGPD)
+        for ent_pub in Entidade.objects.filter(ativa=True):
+            assert "Elanny" not in ent_pub.nome
+            assert "NÃO COMPREENDI" not in ent_pub.nome
+
+        # Segunda execução sem --refresh permanece idempotente
         call_command("seed_feira")
         assert Entidade.objects.count() == qtd_entidades
         assert LocalAtuacao.objects.count() == qtd_locais
-
-        # Refresh recria de forma limpa
-        call_command("seed_feira", "--refresh")
-        assert Entidade.objects.count() == qtd_entidades
+        assert AgendaAcao.objects.count() == qtd_agendas
 
     def test_carto_tile_url_injeta_chave_via_variavel_de_ambiente(
         self, client, settings
