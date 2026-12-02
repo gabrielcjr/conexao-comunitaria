@@ -56,6 +56,7 @@ class Entidade(models.Model):
         "Sigla ou Nome Curto",
         max_length=40,
         blank=True,
+        validators=[validar_sem_cpf_lgpd],
         help_text="Ex.: ASFS, ASCOMGA, COOPEREDE, Renova-me.",
     )
     slug = models.SlugField("Slug", max_length=190, unique=True, blank=True)
@@ -109,12 +110,14 @@ class Entidade(models.Model):
         "Dias da Semana / Frequência de Oferta",
         max_length=180,
         blank=True,
+        validators=[validar_sem_cpf_lgpd],
         help_text="Ex.: Terças, quintas e sextas · ou: Conforme disponibilidade de insumos e doações.",
     )
     quantidade_ofertada = models.CharField(
         "Quantidade de Alimento Ofertado",
         max_length=120,
         blank=True,
+        validators=[validar_sem_cpf_lgpd],
         help_text="Ex.: 200 refeições, 116 refeições, ou conforme arrecadação.",
     )
     canal_publico = models.CharField(
@@ -156,9 +159,13 @@ class Entidade(models.Model):
     def clean(self):
         super().clean()
         validar_sem_cpf_lgpd(self.nome)
+        validar_sem_cpf_lgpd(self.sigla)
         validar_sem_cpf_lgpd(self.descricao)
+        validar_sem_cpf_lgpd(self.itens_fornecidos)
         validar_sem_cpf_lgpd(self.endereco_sede)
         validar_sem_cpf_lgpd(self.locais_distribuicao_resumo)
+        validar_sem_cpf_lgpd(self.frequencia_atuacao)
+        validar_sem_cpf_lgpd(self.quantidade_ofertada)
         validar_sem_cpf_lgpd(self.canal_publico)
 
     def save(self, *args, **kwargs):
@@ -195,7 +202,12 @@ class LocalAtuacao(models.Model):
         ALTA = "ALTA", "Alta (50 a 100 pessoas)"
         CRITICA = "CRITICA", "Crítica (+100 pessoas)"
 
-    nome = models.CharField("Nome do Local", max_length=160, unique=True)
+    nome = models.CharField(
+        "Nome do Local",
+        max_length=160,
+        unique=True,
+        validators=[validar_sem_cpf_lgpd],
+    )
     slug = models.SlugField("Slug", max_length=180, unique=True, blank=True)
     tipo = models.CharField(
         "Categoria do Local",
@@ -214,6 +226,7 @@ class LocalAtuacao(models.Model):
         "Referência Pública de Localização",
         max_length=220,
         blank=True,
+        validators=[validar_sem_cpf_lgpd],
         help_text="Ex.: Próximo à recepção externa / Praça em frente.",
     )
     latitude = models.DecimalField(
@@ -252,6 +265,7 @@ class LocalAtuacao(models.Model):
         "Turnos / Dias que Precisam de Cobertura",
         max_length=180,
         blank=True,
+        validators=[validar_sem_cpf_lgpd],
         help_text="Ex.: Segundas, quintas e domingos à noite.",
     )
     observacoes_publicas = models.TextField(
@@ -270,6 +284,14 @@ class LocalAtuacao(models.Model):
 
     def __str__(self) -> str:
         return f"{self.nome} — {self.bairro}"
+
+    def clean(self):
+        super().clean()
+        validar_sem_cpf_lgpd(self.nome)
+        validar_sem_cpf_lgpd(self.bairro)
+        validar_sem_cpf_lgpd(self.endereco_referencia)
+        validar_sem_cpf_lgpd(self.turnos_desassistidos)
+        validar_sem_cpf_lgpd(self.observacoes_publicas)
 
     @property
     def eh_unidade_saude(self) -> bool:
