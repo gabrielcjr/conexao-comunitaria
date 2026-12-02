@@ -2,6 +2,7 @@
 
 from django import forms
 from django.core.exceptions import ValidationError
+from django.db.models import Q
 
 from rede.models import AgendaAcao, Entidade, LocalAtuacao, validar_sem_cpf_lgpd
 
@@ -288,4 +289,14 @@ class AgendaEdicaoForm(EstilizadoFormMixin, forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        ent_pk = (
+            self.instance.entidade_id if self.instance and self.instance.pk else None
+        )
+        loc_pk = self.instance.local_id if self.instance and self.instance.pk else None
+        self.fields["entidade"].queryset = Entidade.objects.filter(
+            Q(ativa=True) | Q(pk=ent_pk)
+        ).order_by("nome")
+        self.fields["local"].queryset = LocalAtuacao.objects.filter(
+            Q(ativo=True) | Q(pk=loc_pk)
+        ).order_by("nome")
         self._estilizar_campos()

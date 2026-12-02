@@ -219,4 +219,103 @@ class TestPainelPlanejamentoIcalEPwa:
         resp_sw = client.get(reverse("rede:pwa_service_worker"))
         assert resp_sw.status_code == 200
         assert "javascript" in resp_sw["Content-Type"]
-        assert "/painel/" in resp_sw.content.decode("utf-8")
+        sw_js = resp_sw.content.decode("utf-8")
+        assert "/painel/" in sw_js
+        assert "conexao-fsa-public-v2" in sw_js
+        assert "HX-Request" in sw_js
+        assert "/healthz/" in sw_js
+        assert "/api/" in sw_js
+
+    def test_vary_hx_request_e_oob_calendario_semanal(
+        self, client, agenda_upa_terca_noite
+    ):
+        for url in [
+            reverse("rede:mapa"),
+            reverse("rede:agendas"),
+            reverse("rede:calendario"),
+        ]:
+            resp_full = client.get(url)
+            assert resp_full.status_code == 200
+            assert "HX-Request" in resp_full.get("Vary", "")
+
+        resp_cal_full = client.get(reverse("rede:calendario"))
+        assert 'hx-swap-oob="true"' not in resp_cal_full.content.decode("utf-8")
+
+        resp_cal_htmx = client.get(
+            reverse("rede:calendario"),
+            {"semana": "2026-W50", "modo": "horarios"},
+            HTTP_HX_REQUEST="true",
+        )
+        assert resp_cal_htmx.status_code == 200
+        assert "HX-Request" in resp_cal_htmx.get("Vary", "")
+        html_htmx = resp_cal_htmx.content.decode("utf-8")
+        assert 'id="cal-input-semana"' in html_htmx
+        assert 'value="2026-W50"' in html_htmx
+        assert 'id="cal-input-modo"' in html_htmx
+        assert 'value="horarios"' in html_htmx
+        assert 'hx-swap-oob="true"' in html_htmx
+
+    def test_acoes_pontuais_em_sabados_diferentes_nao_colidem_no_modal_nem_matriz(
+        self,
+        client,
+        entidade_sopao,
+        entidade_mingau,
+        local_hospital,
+    ):
+        ag1 = AgendaAcao.objects.create(
+            entidade=entidade_sopao,
+            local=local_hospital,
+            frequencia=AgendaAcao.Frequencia.PONTUAL,
+            data_especifica=date(2030, 1, 5),  # Sábado
+            turno=AgendaAcao.Turno.NOITE,
+            horario_inicio=time(19, 30),
+        )
+        AgendaAcao.objects.create(
+            entidade=entidade_mingau,
+            local=local_hospital,
+            frequencia=AgendaAcao.Frequencia.PONTUAL,
+            data_especifica=date(2030, 1, 12),  # Outro sábado
+            turno=AgendaAcao.Turno.NOITE,
+            horario_inicio=time(19, 30),
+        )
+
+        resp_modal = client.get(reverse("rede:detalhe_acao_modal", args=[ag1.pk]))
+        assert resp_modal.status_code == 200
+        html_modal = resp_modal.content.decode("utf-8")
+        assert entidade_mingau.nome not in html_modal
+
+        resp_local = client.get(
+            reverse("rede:detalhe_local", args=[local_hospital.slug]),
+            {"semana": "2030-W01"},
+        )
+        assert resp_local.status_code == 200
+        matriz = resp_local.context["matriz_turnos"]
+        linha_noite = next(lin for lin in matriz if lin["turno_cod"] == "NOITE")
+        cel_sabado = linha_noite["dias"][AgendaAcao.DiaSemana.SABADO]
+        assert len(cel_sabado["acoes"]) == 1
+        assert cel_sabado["sobreposto"] is False
+
+    def test_mapa_atalho_preenche_selects_sem_travar_filtros_futuros(
+        self, client, local_upa, agenda_upa_terca_noite
+    ):
+        resp_atalho = client.get(reverse("rede:mapa"), {"atalho": "hoje_noite"})
+        assert resp_atalho.status_code == 200
+        html = resp_atalho.content.decode("utf-8")
+        assert 'name="atalho"' not in html
+        assert 'id="contador-lista-mobile"' in html
+
+        # Mudar explicitamente turno para MANHA mesmo com ?atalho=hoje_noite na query não trava
+        resp_api = client.get(
+            reverse("rede:api_mapa_locais"),
+            {"atalho": "hoje_noite", "turno": "MANHA", "dia_semana": "1"},
+        )
+        assert resp_api.status_code == 200
+        assert resp_api.json()["total"] == 0
+
+        resp_htmx = client.get(
+            reverse("rede:mapa"),
+            {"status": "ASSISTIDO"},
+            HTTP_HX_REQUEST="true",
+        )
+        assert resp_htmx.status_code == 200
+        assert 'hx-swap-oob="true"' in resp_htmx.content.decode("utf-8")

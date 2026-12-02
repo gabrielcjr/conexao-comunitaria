@@ -48,7 +48,9 @@
               {% endif %}
             </td>
             <td class="py-3.5 px-4 text-right space-x-2 whitespace-nowrap">
-              <a href="{% url 'rede:detalhe_local' loc.slug %}" class="font-semibold text-emerald-700 hover:underline">Ver Matriz</a>
+              {% if loc.ativo %}
+                <a href="{% url 'rede:detalhe_local' loc.slug %}" class="font-semibold text-emerald-700 hover:underline">Ver Matriz</a>
+              {% endif %}
               <a href="{% url 'painel:local_editar' loc.pk %}" class="font-bold text-amber-700 hover:underline">Editar</a>
               <form method="post" action="{% url 'painel:local_alternar_status' loc.pk %}" class="inline">
                 {% csrf_token %}

@@ -257,3 +257,81 @@ class TestApiMapaHtmxESeed:
             assert 'lang="pt-br"' in conteudo
             assert "Authentication and Authorization" not in conteudo
             assert "Recent actions" not in conteudo
+
+    def test_painel_edicao_oculta_inativos_exibe_erro_lgpd_e_preserva_paginacao(
+        self,
+        client_admin,
+        entidade_sopao,
+        local_upa,
+        agenda_upa_terca_noite,
+    ):
+        from datetime import time
+
+        ent_inativa = Entidade.objects.create(
+            nome="Entidade Inativa Teste",
+            itens_fornecidos="Sopão",
+            ativa=False,
+            pendente_confirmacao=True,
+        )
+        loc_inativo = LocalAtuacao.objects.create(
+            nome="Local Inativo Teste",
+            tipo=LocalAtuacao.TipoLocal.PRACA,
+            bairro="Centro",
+            latitude="-12.259720",
+            longitude="-38.964720",
+            ativo=False,
+        )
+
+        # Formulário de edição não lista entidades/locais inativos nos selects
+        resp_get = client_admin.get(
+            reverse("painel:agenda_editar", args=[agenda_upa_terca_noite.pk])
+        )
+        assert resp_get.status_code == 200
+        form = resp_get.context["form"]
+        assert ent_inativa not in form.fields["entidade"].queryset
+        assert loc_inativo not in form.fields["local"].queryset
+
+        # Erro LGPD em itens_detalhe é exibido explicitamente no template de edição
+        resp_post = client_admin.post(
+            reverse("painel:agenda_editar", args=[agenda_upa_terca_noite.pk]),
+            data={
+                "entidade": entidade_sopao.id,
+                "local": local_upa.id,
+                "frequencia": AgendaAcao.Frequencia.SEMANAL,
+                "dia_semana": AgendaAcao.DiaSemana.TERCA,
+                "turno": AgendaAcao.Turno.NOITE,
+                "horario_inicio": "19:30",
+                "tipo_alimentacao": AgendaAcao.TipoAlimentacao.SOPAO_MINGAU,
+                "itens_detalhe": "Contato CPF 123.456.789-00",
+                "refeicoes_estimadas": 60,
+                "ativa": "on",
+            },
+        )
+        assert resp_post.status_code == 200
+        assert "conformidade com a LGPD" in resp_post.content.decode("utf-8")
+
+        # locais_lista não renderiza link público Ver Matriz para local inativo
+        resp_locais = client_admin.get(reverse("painel:locais_lista"))
+        assert resp_locais.status_code == 200
+        html_locais = resp_locais.content.decode("utf-8")
+        assert reverse("rede:detalhe_local", args=[local_upa.slug]) in html_locais
+        assert reverse("rede:detalhe_local", args=[loc_inativo.slug]) not in html_locais
+
+        # Paginação em agendas_lista preserva filtro ?entidade=<id>
+        for idx in range(27):
+            AgendaAcao.objects.create(
+                entidade=entidade_sopao,
+                local=local_upa,
+                frequencia=AgendaAcao.Frequencia.SEMANAL,
+                dia_semana=idx % 7,
+                turno=AgendaAcao.Turno.MANHA,
+                horario_inicio=time(7, idx % 60),
+                ativa=True,
+            )
+        resp_pag = client_admin.get(
+            reverse("painel:agendas_lista"), {"entidade": str(entidade_sopao.id)}
+        )
+        assert resp_pag.status_code == 200
+        assert f"page=2&entidade={entidade_sopao.id}" in resp_pag.content.decode(
+            "utf-8"
+        )

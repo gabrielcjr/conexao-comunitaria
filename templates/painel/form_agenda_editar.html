@@ -22,10 +22,12 @@
         <div>
           <label class="block text-xs font-bold text-stone-700 mb-1">{{ form.entidade.label }}</label>
           {{ form.entidade }}
+          {% if form.entidade.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.entidade.errors|striptags }}</p>{% endif %}
         </div>
         <div>
           <label class="block text-xs font-bold text-stone-700 mb-1">{{ form.local.label }}</label>
           {{ form.local }}
+          {% if form.local.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.local.errors|striptags }}</p>{% endif %}
         </div>
       </div>
 
@@ -34,12 +36,12 @@
           <label class="block text-xs font-bold text-stone-700 mb-1">{{ form.frequencia.label }}</label>
           {{ form.frequencia }}
         </div>
-        <div>
+        <div id="bloco-dia-semana">
           <label class="block text-xs font-bold text-stone-700 mb-1">{{ form.dia_semana.label }}</label>
           {{ form.dia_semana }}
           {% if form.dia_semana.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.dia_semana.errors|striptags }}</p>{% endif %}
         </div>
-        <div>
+        <div id="bloco-data-especifica">
           <label class="block text-xs font-bold text-stone-700 mb-1">{{ form.data_especifica.label }}</label>
           {{ form.data_especifica }}
           {% if form.data_especifica.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.data_especifica.errors|striptags }}</p>{% endif %}
@@ -62,6 +64,7 @@
         <div>
           <label class="block text-xs font-bold text-stone-700 mb-1">{{ form.horario_inicio.label }}</label>
           {{ form.horario_inicio }}
+          {% if form.horario_inicio.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.horario_inicio.errors|striptags }}</p>{% endif %}
         </div>
         <div>
           <label class="block text-xs font-bold text-stone-700 mb-1">{{ form.horario_fim.label }}</label>
@@ -75,12 +78,14 @@
         <div>
           <label class="block text-xs font-bold text-stone-700 mb-1">{{ form.refeicoes_estimadas.label }}</label>
           {{ form.refeicoes_estimadas }}
+          {% if form.refeicoes_estimadas.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.refeicoes_estimadas.errors|striptags }}</p>{% endif %}
         </div>
       </div>
 
       <div>
         <label class="block text-xs font-bold text-stone-700 mb-1">{{ form.itens_detalhe.label }}</label>
         {{ form.itens_detalhe }}
+        {% if form.itens_detalhe.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.itens_detalhe.errors|striptags }}</p>{% endif %}
       </div>
 
       <label class="inline-flex items-center gap-2 text-sm font-semibold text-stone-800 cursor-pointer">
@@ -95,4 +100,28 @@
       </div>
     </form>
   </div>
+{% endblock %}
+
+{% block extra_js %}
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      var selFreq = document.getElementById("id_frequencia");
+      var blocoDia = document.getElementById("bloco-dia-semana");
+      var blocoData = document.getElementById("bloco-data-especifica");
+      function alternarCamposFrequencia() {
+        if (!selFreq || !blocoDia || !blocoData) return;
+        if (selFreq.value === "PONTUAL") {
+          blocoData.style.opacity = "1";
+          blocoDia.style.opacity = "0.45";
+        } else {
+          blocoDia.style.opacity = "1";
+          blocoData.style.opacity = "0.45";
+        }
+      }
+      if (selFreq) {
+        selFreq.addEventListener("change", alternarCamposFrequencia);
+        alternarCamposFrequencia();
+      }
+    });
+  </script>
 {% endblock %}

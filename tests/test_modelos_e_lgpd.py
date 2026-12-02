@@ -130,3 +130,25 @@ class TestModelosELgpd:
         )
         with pytest.raises(ValidationError):
             local.full_clean()
+
+    def test_bloqueia_cpf_em_campos_secundarios_de_entidade_e_local(self):
+        ent = Entidade(
+            nome="Associação Teste Secundário",
+            itens_fornecidos="Sopão",
+            quantidade_ofertada="50 porções (resp. 123.456.789-00)",
+        )
+        with pytest.raises(ValidationError) as exc_ent:
+            ent.full_clean()
+        assert "LGPD" in str(exc_ent.value)
+
+        loc = LocalAtuacao(
+            nome="Ponto Teste Referência",
+            tipo=LocalAtuacao.TipoLocal.PRACA,
+            bairro="Centro",
+            endereco_referencia="Em frente ao 000.111.222-33",
+            latitude=Decimal("-12.259720"),
+            longitude=Decimal("-38.964720"),
+        )
+        with pytest.raises(ValidationError) as exc_loc:
+            loc.full_clean()
+        assert "LGPD" in str(exc_loc.value)

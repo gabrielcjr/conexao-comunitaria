@@ -45,6 +45,11 @@ def equipe_administrativa_obrigatoria(view_func):
     return _wrapped
 
 
+def _querystring_sem_page(request) -> str:
+    pares = [(k, v) for k, v in request.GET.items() if k != "page" and str(v).strip()]
+    return urlencode(pares)
+
+
 class PainelLoginView(auth_views.LoginView):
     template_name = "painel/login.html"
     redirect_authenticated_user = True
@@ -109,6 +114,7 @@ def entidades_lista(request):
             "entidades": page_obj,
             "page_obj": page_obj,
             "busca": busca,
+            "qs_filtros": _querystring_sem_page(request),
             "pendentes": pendentes,
             "total_pendentes": Entidade.objects.filter(
                 pendente_confirmacao=True
@@ -187,7 +193,12 @@ def locais_lista(request):
     return render(
         request,
         "painel/locais_lista.html",
-        {"locais": page_obj, "page_obj": page_obj, "busca": busca},
+        {
+            "locais": page_obj,
+            "page_obj": page_obj,
+            "busca": busca,
+            "qs_filtros": _querystring_sem_page(request),
+        },
     )
 
 
@@ -290,6 +301,7 @@ def agendas_lista(request):
             "agendas": page_obj,
             "page_obj": page_obj,
             "busca": busca,
+            "qs_filtros": _querystring_sem_page(request),
             "alertas_sobreposicao": panorama["alertas_sobreposicao"],
             "entidades": Entidade.objects.order_by("nome"),
             "locais": LocalAtuacao.objects.order_by("nome"),

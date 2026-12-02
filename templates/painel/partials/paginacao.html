@@ -6,13 +6,13 @@
     </span>
     <div class="flex items-center gap-1.5">
       {% if page_obj.has_previous %}
-        <a href="?page={{ page_obj.previous_page_number }}{% if busca %}&q={{ busca|urlencode }}{% endif %}"
+        <a href="?page={{ page_obj.previous_page_number }}{% if qs_filtros %}&{{ qs_filtros }}{% elif busca %}&q={{ busca|urlencode }}{% endif %}"
            class="rounded-xl border border-stone-300 bg-white px-3 py-1.5 font-bold text-stone-700 hover:bg-stone-100">
           &larr; Anterior
         </a>
       {% endif %}
       {% if page_obj.has_next %}
-        <a href="?page={{ page_obj.next_page_number }}{% if busca %}&q={{ busca|urlencode }}{% endif %}"
+        <a href="?page={{ page_obj.next_page_number }}{% if qs_filtros %}&{{ qs_filtros }}{% elif busca %}&q={{ busca|urlencode }}{% endif %}"
            class="rounded-xl border border-stone-300 bg-white px-3 py-1.5 font-bold text-stone-700 hover:bg-stone-100">
           Próxima &rarr;
         </a>
