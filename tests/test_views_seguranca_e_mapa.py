@@ -35,6 +35,10 @@ class TestControleAcessoEPaginasPublicas:
             resp = client.get(url)
             assert resp.status_code == 200, f"Falha ao acessar rota pública {url}"
 
+        html_home = client.get(reverse("rede:home")).content.decode("utf-8")
+        assert "Tive fome e me deste de comer" in html_home
+        assert "Mateus 25:35" in html_home
+
     def test_visitante_anonimo_nao_acessa_nem_altera_dados_no_painel(
         self, client, entidade_sopao, local_upa, agenda_upa_terca_noite
     ):
