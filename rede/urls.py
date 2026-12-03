@@ -9,6 +9,7 @@ app_name = "rede"
 urlpatterns = [
     path("", views.home, name="home"),
     path("healthz/", views.healthz, name="healthz"),
+    path("robots.txt", views.robots_txt, name="robots_txt"),
     path("manifest.webmanifest", views.pwa_manifest, name="pwa_manifest"),
     path("sw.js", views.pwa_service_worker, name="pwa_service_worker"),
     path("busca/", views.busca_global, name="busca"),

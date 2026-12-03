@@ -13,6 +13,7 @@
   <div class="rounded-2xl bg-white border border-stone-200 p-4 shadow-2xs flex flex-col xl:flex-row xl:items-center justify-between gap-4 no-print">
     <div class="flex flex-wrap items-center gap-2">
       <a href="?semana={{ calendario.semana_anterior_iso }}{% if qs_sem_semana %}&{{ qs_sem_semana }}{% endif %}"
+         rel="nofollow"
          hx-get="{% url 'rede:calendario' %}?semana={{ calendario.semana_anterior_iso }}{% if qs_sem_semana %}&{{ qs_sem_semana }}{% endif %}"
          hx-target="#container-calendario"
          hx-push-url="true"
@@ -21,6 +22,7 @@
         &larr; Anterior
       </a>
       <a href="?semana={{ calendario.semana_hoje_iso }}{% if qs_sem_semana %}&{{ qs_sem_semana }}{% endif %}"
+         rel="nofollow"
          hx-get="{% url 'rede:calendario' %}?semana={{ calendario.semana_hoje_iso }}{% if qs_sem_semana %}&{{ qs_sem_semana }}{% endif %}"
          hx-target="#container-calendario"
          hx-push-url="true"
@@ -28,6 +30,7 @@
         Hoje
       </a>
       <a href="?semana={{ calendario.proxima_semana_iso }}{% if qs_sem_semana %}&{{ qs_sem_semana }}{% endif %}"
+         rel="nofollow"
          hx-get="{% url 'rede:calendario' %}?semana={{ calendario.proxima_semana_iso }}{% if qs_sem_semana %}&{{ qs_sem_semana }}{% endif %}"
          hx-target="#container-calendario"
          hx-push-url="true"
@@ -49,6 +52,7 @@
       <!-- Alternador Turnos vs Horário Real -->
       <div class="inline-flex rounded-xl bg-stone-100 p-1 text-xs font-bold">
         <a href="?modo=turnos{% if qs_sem_modo %}&{{ qs_sem_modo }}{% endif %}"
+           rel="nofollow"
            hx-get="{% url 'rede:calendario' %}?modo=turnos{% if qs_sem_modo %}&{{ qs_sem_modo }}{% endif %}"
            hx-target="#container-calendario"
            hx-push-url="true"
@@ -56,6 +60,7 @@
           Por Turnos
         </a>
         <a href="?modo=horarios{% if qs_sem_modo %}&{{ qs_sem_modo }}{% endif %}"
+           rel="nofollow"
            hx-get="{% url 'rede:calendario' %}?modo=horarios{% if qs_sem_modo %}&{{ qs_sem_modo }}{% endif %}"
            hx-target="#container-calendario"
            hx-push-url="true"

@@ -319,3 +319,25 @@ class TestPainelPlanejamentoIcalEPwa:
         )
         assert resp_htmx.status_code == 200
         assert 'hx-swap-oob="true"' in resp_htmx.content.decode("utf-8")
+
+    def test_robots_txt_e_nofollow_bloqueiam_loop_infinito_de_crawlers(
+        self, client, agenda_upa_terca_noite
+    ):
+        resp_robots = client.get(reverse("rede:robots_txt"))
+        assert resp_robots.status_code == 200
+        assert "text/plain" in resp_robots["Content-Type"]
+        robots = resp_robots.content.decode("utf-8")
+        assert "Disallow: /agendas/calendario/?" in robots
+        assert "Disallow: /painel/" in robots
+
+        resp_sem_qs = client.get(reverse("rede:calendario"))
+        assert resp_sem_qs.status_code == 200
+        assert "noindex" not in resp_sem_qs.get("X-Robots-Tag", "")
+        assert 'rel="nofollow"' in resp_sem_qs.content.decode("utf-8")
+
+        resp_com_qs = client.get(
+            reverse("rede:calendario"), {"semana": "2024-W22", "local": "1"}
+        )
+        assert resp_com_qs.status_code == 200
+        assert resp_com_qs.get("X-Robots-Tag") == "noindex, nofollow"
+        assert 'rel="nofollow"' in resp_com_qs.content.decode("utf-8")

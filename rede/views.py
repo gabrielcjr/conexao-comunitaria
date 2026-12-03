@@ -517,8 +517,13 @@ def calendario_semanal(request):
         "filtros": request.GET,
     }
     if request.htmx and request.headers.get("HX-Target") == "container-calendario":
-        return render(request, "rede/partials/grade_calendario.html", context)
-    return render(request, "rede/calendario.html", context)
+        resp = render(request, "rede/partials/grade_calendario.html", context)
+    else:
+        resp = render(request, "rede/calendario.html", context)
+
+    if request.GET:
+        resp["X-Robots-Tag"] = "noindex, nofollow"
+    return resp
 
 
 @require_GET
@@ -772,6 +777,24 @@ self.addEventListener("fetch", (event) => {
     resp = HttpResponse(js, content_type="application/javascript; charset=utf-8")
     resp["Service-Worker-Allowed"] = "/"
     return resp
+
+
+@require_GET
+def robots_txt(request):
+    """Orienta crawlers a não indexarem loops infinitos de paginação/filtros por semana."""
+    conteudo = "\n".join(
+        [
+            "User-agent: *",
+            "Allow: /",
+            "Disallow: /painel/",
+            "Disallow: /admin/",
+            "Disallow: /agendas/calendario/?",
+            "Disallow: /agendas/?",
+            "Disallow: /mapa/?",
+            "Disallow: /busca/?",
+        ]
+    )
+    return HttpResponse(conteudo + "\n", content_type="text/plain; charset=utf-8")
 
 
 @require_GET
