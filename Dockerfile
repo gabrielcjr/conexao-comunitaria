@@ -1,5 +1,5 @@
 # Stage 1: Compilação do Tailwind CSS v4
-FROM node:22-alpine AS css-builder
+FROM node:26-alpine AS css-builder
 
 WORKDIR /app
 
@@ -12,8 +12,8 @@ COPY painel ./painel
 COPY static ./static
 RUN npm run build:css
 
-# Stage 2: Runtime de Produção Python 3.14 + Gunicorn + WhiteNoise
-FROM python:3.14-slim
+# Stage 2: Runtime de Produção Python 3.15 + Gunicorn + WhiteNoise
+FROM python:3.15-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1

@@ -1,12 +1,12 @@
 asgiref>=3.12.0
 black==26.10.1
 certifi>=2026.10.18
-Django==6.1.2
+Django==6.1.4
 django-environ==0.14.0
 django-htmx==1.29.0
 execnet>=2.1.2
 flake8==7.4.1
-gunicorn==26.2.0
+gunicorn==27.0.1
 iniconfig>=2.3.0
 isort==9.0.2
 opentelemetry-api>=1.24.0
@@ -17,9 +17,9 @@ opentelemetry-sdk>=1.24.0
 packaging>=26.0
 pillow>=13.0.0
 pluggy>=1.6.0
-psycopg==3.3.6
-psycopg-binary==3.3.6
-pytest==9.1.1
+psycopg==3.3.11
+psycopg-binary==3.3.11
+pytest==9.2.0
 pytest-django==4.14.0
 pytest-xdist==3.8.0
 sqlparse>=0.5.3
